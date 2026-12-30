@@ -1,0 +1,268 @@
+<!--/*
+
+    SteVe - SteckdosenVerwaltung - https://github.com/steve-community/steve
+    Copyright (C) 2013-2026 SteVe Community Team
+    All Rights Reserved.
+
+    This program is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    This program is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+*/-->
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{00-layout :: layout(~{::pageContent})}">
+<body>
+<th:block th:fragment="pageContent">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" type="text/css" th:href="@{/static/css/dashboard.css}">
+<script type="text/javascript" th:src="@{/static/js/evConfig.js}" defer></script>
+<div class="content ev" id="evConfig" th:data-command-url="@{/manager/evConfig/command/}"
+     th:with="cb=${station?.chargeBoxId}, off=${station == null or !station.online}">
+    <div class="bar">
+        <form th:action="@{/manager/evConfig}" method="get" class="actions" th:if="${station != null}">
+            <label>Charger
+                <select name="chargeBoxId" id="stationSelect">
+                    <option th:each="s : ${stations}" th:value="${s}" th:text="${s}" th:selected="${s == cb}"></option>
+                </select>
+            </label>
+            <span class="chip" th:classappend="${off ? 'bad' : 'good'}" th:text="${off ? '✕ Offline' : '✓ Online'}"></span>
+        </form>
+        <a th:href="@{/manager/dashboard}">Dashboard</a>
+    </div>
+    <ul class="jump">
+        <li><a href="#cards">Cards</a></li><li><a href="#prices">Prices</a></li><li><a href="#charging">Charging</a></li>
+        <li><a href="#reservations">Reservations</a></li><li><a href="#controls">Controls</a></li><li><a href="#network">Network</a></li>
+        <li><a href="#onCharger">On the charger only</a></li>
+    </ul>
+    <br>
+    <div class="note good" role="status" th:if="${saved}" th:text="${saved}"></div>
+    <div class="note bad" role="alert" th:if="${notSaved}" th:text="${notSaved}"></div>
+    <div class="note" id="commandResult" role="status" hidden></div>
+    <dialog id="confirmDialog" aria-labelledby="confirmText">
+        <p id="confirmText"></p>
+        <div class="actions">
+            <button type="button" class="plain" id="confirmCancel" autofocus>Cancel</button>
+            <button type="button" id="confirmOk">OK</button>
+        </div>
+    </dialog>
+    <div class="note warn" th:if="${station == null}">No charger is registered yet. <a th:href="@{/manager/chargepoints}">Add a charge point</a>.</div>
+    <div class="note warn" th:if="${station != null and off}">This charger is offline. Cards and prices can be changed, but nothing can be sent to it.</div>
+
+    <h2 id="cards">Cards</h2>
+    <p class="soft">Only cards in this list can charge. They apply to all chargers.</p>
+    <div class="note warn" th:if="${!#lists.isEmpty(unknownCards)}">
+        <strong>Cards that were tapped but are not registered</strong>
+        <div class="fields" th:each="u : ${unknownCards}" style="margin:8px 0 0">
+            <span><code th:text="${u.key}"></code> <span th:text="|tapped ${u.numberOfAttempts}×, last ${times.format(u.lastAttemptTimestamp)}|"></span></span>
+            <button type="button" class="useCard" th:data-card="${u.key}">Add this card</button>
+        </div>
+    </div>
+    <form th:action="@{/manager/evConfig/cards/add}" method="post" class="fields">
+        <input type="hidden" name="chargeBoxId" th:value="${cb}">
+        <label>Card ID <input type="text" name="idTag" id="newCard" maxlength="20" required></label>
+        <label>Name or note <input type="text" name="note" maxlength="200"></label>
+        <label>Valid until (optional) <input type="date" name="expiryDate"></label>
+        <button type="submit">Add card</button>
+    </form>
+    <div class="empty" th:if="${#lists.isEmpty(cards)}">No cards yet. Tap a card on the charger, then reload this page to add it.</div>
+    <div class="scroll" th:unless="${#lists.isEmpty(cards)}"><table class="res">
+        <thead><tr><th>Card ID</th><th>Name or note</th><th>Valid until</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody>
+        <tr th:each="c : ${cards}" th:with="expired=${c.expiryDate != null and c.expiryDate.isBefore(now)}">
+            <td><a th:href="@{/manager/ocppTags/details/{pk}(pk=${c.ocppTagPk})}" th:text="${c.idTag}"></a></td>
+            <td class="wrap" th:text="${c.note}"></td>
+            <td th:text="${c.expiryDate == null ? 'No limit' : times.format(c.expiryDate)}"></td>
+            <td>
+                <span class="chip bad" th:if="${c.blocked}">✕ Blocked</span>
+                <span class="chip warn" th:if="${!c.blocked and expired}">⚠ Expired</span>
+                <span class="chip info" th:if="${!c.blocked and !expired and c.inTransaction}">⚡ Charging</span>
+                <span class="chip good" th:if="${!c.blocked and !expired and !c.inTransaction}">✓ Active</span>
+            </td>
+            <td><div class="actions">
+                <form th:action="@{/manager/evConfig/cards/block}" method="post">
+                    <input type="hidden" name="chargeBoxId" th:value="${cb}"><input type="hidden" name="ocppTagPk" th:value="${c.ocppTagPk}">
+                    <input type="hidden" name="blocked" th:value="${!c.blocked}">
+                    <button type="submit" class="plain" th:text="${c.blocked ? 'Unblock' : 'Block'}"></button>
+                </form>
+                <form th:action="@{/manager/evConfig/cards/delete}" method="post" th:data-confirm="|Delete card ${c.idTag}?|">
+                    <input type="hidden" name="chargeBoxId" th:value="${cb}"><input type="hidden" name="ocppTagPk" th:value="${c.ocppTagPk}">
+                    <button type="submit" class="plain">Delete</button>
+                </form>
+            </div></td>
+        </tr>
+        </tbody>
+    </table></div>
+    <form class="command fields" th:action="@{/manager/evConfig/command/sendCards}" method="post" style="margin-top:14px" th:if="${station != null}"
+          data-confirm="Replace the card list on the charger with the cards above?">
+        <input type="hidden" name="chargeBoxId" th:value="${cb}">
+        <button type="submit" class="plain" th:disabled="${off}">Send cards to charger</button>
+        <span class="soft">Lets the charger accept these cards while SteVe is unreachable. Send them again after every change.</span>
+    </form>
+
+    <h2 id="prices">Prices</h2>
+    <p><th:block th:if="${currentTariff != null}">Current price:
+        <strong th:text="|${currency} ${#numbers.formatDecimal(currentTariff.totalPerKwh(), 1, 2)} per kWh|"></strong>
+        <span class="soft" th:text="|since ${times.format(currentTariff.validFrom)}|"></span></th:block>
+        <strong th:if="${currentTariff == null}">Price not set</strong></p>
+    <p class="soft">A session keeps the price that applied when it started. The price on the charger's own screen is not changed.</p>
+    <form th:action="@{/manager/evConfig/prices/add}" method="post" class="fields">
+        <input type="hidden" name="chargeBoxId" th:value="${cb}">
+        <label><span th:text="|Price per kWh (${currency})|"></span> <input type="number" name="price" min="0" max="9999" step="0.0001" required></label>
+        <label><span th:text="|Service fee per kWh (${currency})|"></span> <input type="number" name="serviceFee" min="0" max="9999" step="0.0001" placeholder="0"></label>
+        <label><span th:text="|Starts (empty = now, ${times.timeZone})|"></span> <input type="datetime-local" name="validFrom"></label>
+        <button type="submit">Save price</button>
+    </form>
+    <div class="scroll" th:unless="${#lists.isEmpty(tariffs)}"><table class="res">
+        <thead><tr><th>Starts</th><th class="num">Price per kWh</th><th class="num">Service fee per kWh</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+        <tr th:each="t : ${tariffs}" th:with="upcoming=${t.validFrom.isAfter(now)}">
+            <td th:text="${times.format(t.validFrom)}"></td>
+            <td class="num" th:text="|${t.currency} ${t.pricePerKwh}|"></td>
+            <td class="num" th:text="|${t.currency} ${t.serviceFeePerKwh}|"></td>
+            <td th:text="${upcoming ? 'Upcoming' : (currentTariff != null and t.id == currentTariff.id ? 'Current' : 'Past')}"></td>
+            <td><form th:if="${upcoming}" th:action="@{/manager/evConfig/prices/delete}" method="post" data-confirm="Delete this upcoming price?">
+                <input type="hidden" name="chargeBoxId" th:value="${cb}"><input type="hidden" name="id" th:value="${t.id}">
+                <button type="submit" class="plain">Delete</button>
+            </form></td>
+        </tr>
+        </tbody>
+    </table></div>
+
+    <th:block th:if="${station != null}">
+    <h2 id="charging">Charging</h2>
+    <h3>Current limit</h3>
+    <p class="soft" th:text="|Lowers the current of a connector, between ${minAmpere} and ${maxAmpere} A. It can never raise it above the charger's own setting.|"></p>
+    <div class="empty" th:if="${#lists.isEmpty(station.connectors)}">The charger has not reported its connectors yet.</div>
+    <div class="fields" th:each="c : ${station.connectors}">
+        <form class="command fields" style="margin:0" th:action="@{/manager/evConfig/command/setLimit}" method="post">
+            <input type="hidden" name="chargeBoxId" th:value="${cb}"><input type="hidden" name="connectorId" th:value="${c.id}">
+            <label><span th:text="|Connector ${c.id}: ${c.currentLimit == null ? 'no limit' : 'limited to ' + c.currentLimit.stripTrailingZeros().toPlainString() + ' A'}|"></span>
+                <input type="number" name="ampere" th:min="${minAmpere}" th:max="${maxAmpere}" step="1" required></label>
+            <button type="submit" th:disabled="${off}">Set limit</button>
+        </form>
+        <form class="command" th:action="@{/manager/evConfig/command/removeLimit}" method="post">
+            <input type="hidden" name="chargeBoxId" th:value="${cb}"><input type="hidden" name="connectorId" th:value="${c.id}">
+            <button type="submit" class="plain" th:disabled="${off}">Remove limit</button>
+        </form>
+    </div>
+    <h3>Settings on the charger</h3>
+    <form class="command fields" th:each="s : ${station.settings}" th:if="${s.value != null}" th:action="@{/manager/evConfig/command/changeSetting}" method="post">
+        <input type="hidden" name="chargeBoxId" th:value="${cb}"><input type="hidden" name="key" th:value="${s.setting.name()}">
+        <label><span th:text="${s.setting.label}"></span>
+            <input th:if="${s.setting.type.name() == 'NUMBER'}" type="number" name="value" th:min="${s.setting.min}" th:max="${s.setting.max}" step="1" required th:value="${s.value}">
+            <input th:if="${s.setting.type.name() == 'TEXT'}" type="text" class="long" name="value" th:maxlength="${s.setting.max}" th:value="${s.value}">
+            <select th:if="${s.setting.type.name() == 'BOOLEAN'}" name="value">
+                <option value="true" th:selected="${#strings.equalsIgnoreCase(s.value, 'true')}">Yes</option>
+                <option value="false" th:selected="${#strings.equalsIgnoreCase(s.value, 'false')}">No</option>
+            </select>
+        </label>
+        <button type="submit" th:disabled="${off}">Save</button>
+    </form>
+    <form class="command fields" th:action="@{/manager/evConfig/command/readSettings}" method="post">
+        <input type="hidden" name="chargeBoxId" th:value="${cb}">
+        <button type="submit" class="plain" th:disabled="${off}">Read settings from charger</button>
+        <span class="soft">Shows the last values the charger reported.</span>
+    </form>
+
+    <h2 id="reservations">Reservations</h2>
+    <p class="soft">Keeps a connector free for one card. This is not the charger's own Reservation Mode.</p>
+    <form class="command fields" th:action="@{/manager/evConfig/command/reserve}" method="post">
+        <input type="hidden" name="chargeBoxId" th:value="${cb}">
+        <label>Connector <select name="connectorId"><option th:each="c : ${station.connectors}" th:value="${c.id}" th:text="${c.id}"></option></select></label>
+        <label>Card <select name="idTag"><option th:each="t : ${usableCards}" th:value="${t}" th:text="${t}"></option></select></label>
+        <label>Minutes <input type="number" name="minutes" th:min="${minMinutes}" th:max="${maxMinutes}" step="1" value="30" required></label>
+        <button type="submit" th:disabled="${off or #lists.isEmpty(usableCards)}">Reserve</button>
+        <span class="soft" th:if="${#lists.isEmpty(usableCards)}">Add a card first.</span>
+    </form>
+    <div class="scroll" th:unless="${#lists.isEmpty(reservations)}"><table class="res">
+        <thead><tr><th>Connector</th><th>Card</th><th>Until</th><th></th></tr></thead>
+        <tbody><tr th:each="r : ${reservations}">
+            <td th:text="${r.connectorId}"></td><td th:text="${r.ocppIdTag}"></td><td th:text="${times.format(r.expiryDatetimeDT)}"></td>
+            <td><form class="command" th:action="@{/manager/evConfig/command/cancelReservation}" method="post" data-confirm="Cancel this reservation?">
+                <input type="hidden" name="chargeBoxId" th:value="${cb}"><input type="hidden" name="reservationId" th:value="${r.id}">
+                <button type="submit" class="plain" th:disabled="${off}">Cancel reservation</button>
+            </form></td>
+        </tr></tbody>
+    </table></div>
+
+    <h2 id="controls">Controls</h2>
+    <form class="command fields" th:action="@{/manager/evConfig/command/start}" method="post" data-confirm="Start charging on this connector?">
+        <input type="hidden" name="chargeBoxId" th:value="${cb}">
+        <label>Connector <select name="connectorId"><option th:each="c : ${station.connectors}" th:value="${c.id}" th:text="${c.id}"></option></select></label>
+        <label>Card <select name="idTag"><option th:each="t : ${usableCards}" th:value="${t}" th:text="${t}"></option></select></label>
+        <button type="submit" th:disabled="${off or #lists.isEmpty(usableCards)}">Start charging</button>
+        <span class="soft" th:if="${#lists.isEmpty(usableCards)}">Add a card first.</span>
+    </form>
+    <form class="command fields" th:each="t : ${activeTransactions}" th:action="@{/manager/evConfig/command/stop}" method="post" th:data-confirm="|Stop charging session ${t}?|">
+        <input type="hidden" name="chargeBoxId" th:value="${cb}"><input type="hidden" name="transactionId" th:value="${t}">
+        <button type="submit" class="danger" th:disabled="${off}" th:text="|Stop session ${t}|"></button>
+    </form>
+    <div class="fields" th:each="c : ${station.connectors}">
+        <span style="min-width:190px" th:text="|Connector ${c.id}: ${c.status ?: 'status unknown'}|"></span>
+        <form class="command" th:action="@{/manager/evConfig/command/unlock}" method="post" th:data-confirm="|Unlock connector ${c.id}? This stops a session that is running on it.|">
+            <input type="hidden" name="chargeBoxId" th:value="${cb}"><input type="hidden" name="connectorId" th:value="${c.id}">
+            <button type="submit" class="plain" th:disabled="${off}">Unlock</button>
+        </form>
+        <form class="command" th:action="@{/manager/evConfig/command/availability}" method="post" th:data-confirm="|Take connector ${c.id} out of service?|">
+            <input type="hidden" name="chargeBoxId" th:value="${cb}"><input type="hidden" name="connectorId" th:value="${c.id}"><input type="hidden" name="available" value="false">
+            <button type="submit" class="plain" th:disabled="${off}">Set unavailable</button>
+        </form>
+        <form class="command" th:action="@{/manager/evConfig/command/availability}" method="post" th:data-confirm="|Put connector ${c.id} back into service?|">
+            <input type="hidden" name="chargeBoxId" th:value="${cb}"><input type="hidden" name="connectorId" th:value="${c.id}"><input type="hidden" name="available" value="true">
+            <button type="submit" class="plain" th:disabled="${off}">Set available</button>
+        </form>
+    </div>
+    <form class="command fields" th:action="@{/manager/evConfig/command/restart}" method="post" data-confirm="Restart the charger? Running sessions are stopped, and it is offline until it has started again.">
+        <input type="hidden" name="chargeBoxId" th:value="${cb}">
+        <button type="submit" class="danger" th:disabled="${off}">Restart charger</button>
+    </form>
+
+    <h2 id="network">Network</h2>
+    <p class="soft">The charger does not let SteVe change its network settings. Change them on its screen.</p>
+    <div class="cards" th:if="${station.network != null}"><div class="card"><dl style="margin:0" th:with="n=${station.network}">
+        <dt>Charger address</dt><dd th:text="${n.stationAddress ?: '—'}"></dd>
+        <dt>Protocol</dt><dd th:text="${n.ocppVersion}"></dd>
+        <dt>Connected since</dt><dd th:text="${n.connectedSince ?: '—'}"></dd>
+        <dt>Last message</dt><dd th:text="${n.lastMessage ?: '—'}"></dd>
+    </dl></div></div>
+    <br>
+    <h3>Connect the charger to SteVe</h3>
+    <ol>
+        <li>On the charger, tap the upper-right corner and enter the administrator password.</li>
+        <li>In <strong>Basic Function</strong>, set Charging Mode to <strong>Network Mode</strong>, and Network Mode to LAN, WiFi or 4G.
+            <ul class="plainList">
+                <li>LAN: connect a network cable.</li>
+                <li>WiFi: enter the WiFi name and password in Communication Data.</li>
+                <li>4G: insert a SIM card and enter the APN details from its operator. SteVe must then be reachable from the internet, which it is not on a home network.</li>
+            </ul></li>
+        <li>In <strong>Communication Data</strong>, set the URL to
+            <code th:if="${station.network != null and station.network.serverUrl != null}" th:text="${station.network.serverUrl}"></code>
+            <code th:unless="${station.network != null and station.network.serverUrl != null}">ws://IP-ADDRESS-OF-THIS-SERVER:8080/steve/websocket/CentralSystemService</code>
+            with no <code>/</code> at the end. The charger adds it.</li>
+        <li>In <strong>Basic Parameter</strong>, set Charger NO. to <code th:text="${cb}"></code>.</li>
+        <li>Save and restart the charger. It must be on the same network as SteVe.</li>
+    </ol>
+
+    <h2 id="onCharger">On the charger only</h2>
+    <p>These settings cannot be read or changed from SteVe:</p>
+    <ul class="plainList">
+        <li>Charging mode, meter mode and network mode (Basic Function)</li>
+        <li>Rated current, load balancing current, time, currency and scheduled charging times (Basic Parameter)</li>
+        <li>WiFi, APN, URL and OCPP password (Communication Data)</li>
+        <li>The price on the charger's screen (Rate Setting)</li>
+        <li>Cards for Standalone Mode (My Cards)</li>
+        <li>The administrator password (Password change)</li>
+    </ul>
+    </th:block>
+</div>
+</th:block>
+</body>
+</html>

@@ -330,7 +330,8 @@ ul.navigation ul li a {
 	background: #71797d;
 }
 .top-menu {
-	height: 35px;
+	min-height: 35px;
+	display: flow-root; /* grows when the menu needs a second row */
 	border-radius: 0;
 	background: #000;
 }

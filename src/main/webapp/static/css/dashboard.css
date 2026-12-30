@@ -1,0 +1,129 @@
+/*
+ * SteVe - SteckdosenVerwaltung - https://github.com/steve-community/steve
+ * Copyright (C) 2013-2026 SteVe Community Team
+ * All Rights Reserved.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+/* Pages "Dashboard" and "EV Configuration" */
+.ev {
+	--ink: #191919;
+	--ink-soft: #5c5c5c;
+	--line: #d9dee0;
+	--grid: #e8ebec;
+	--series: #257de0;
+	--good: #1d6b22;
+	--good-bg: #e3f1e3;
+	--warn: #7a4b00;
+	--warn-bg: #feefb3;
+	--bad: #b3000a;
+	--bad-bg: #fdd0d0;
+	color: var(--ink);
+	font-size: 13px;
+	line-height: 1.5;
+}
+.ev h2 { font: normal 16px DroidSerif, serif; margin: 28px 0 10px; padding-bottom: 5px; border-bottom: 1px solid var(--line); }
+.ev h2:first-of-type { margin-top: 12px; }
+.ev h3 { font-size: 13px; margin: 0 0 8px; }
+.ev p { margin: 0 0 10px; max-width: 75ch; }
+.ev .soft { color: var(--ink-soft); }
+.ev [hidden] { display: none !important; }
+.ev a:focus-visible, .ev button:focus-visible, .ev input:focus-visible, .ev select:focus-visible, .ev summary:focus-visible { outline: 2px solid var(--series); outline-offset: 2px; }
+
+.ev .bar { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; justify-content: space-between; }
+.ev .note { padding: 10px 14px; border-radius: 4px; margin: 0 0 12px; background: #eef3f5; }
+.ev .note.good { color: var(--good); background: var(--good-bg); }
+.ev .note.warn { color: var(--warn); background: var(--warn-bg); }
+.ev .note.bad { color: var(--bad); background: var(--bad-bg); }
+
+/* Tiles */
+.ev .tiles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.ev .tile { border: 1px solid var(--line); border-radius: 4px; padding: 12px 14px; }
+.ev .tile .name { color: var(--ink-soft); }
+.ev .tile .value { font-size: 22px; font-weight: 600; line-height: 1.35; }
+.ev .tile .unit { font-size: 13px; font-weight: normal; color: var(--ink-soft); }
+.ev .tile .extra { font-size: 12px; color: var(--ink-soft); }
+
+/* Connectors */
+.ev .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 12px; }
+.ev .card { border: 1px solid var(--line); border-radius: 4px; padding: 14px 16px; min-width: 0; }
+.ev .card dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 10px 0 0; }
+.ev .card dt { color: var(--ink-soft); }
+.ev .card dd { margin: 0; text-align: right; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.ev .chip { display: inline-block; padding: 2px 9px; border-radius: 10px; font-weight: bold; font-size: 12px; background: #eceff0; color: #444; white-space: nowrap; }
+.ev .chip.good { color: var(--good); background: var(--good-bg); }
+.ev .chip.info { color: #0b4a94; background: #daecf9; }
+.ev .chip.warn { color: var(--warn); background: var(--warn-bg); }
+.ev .chip.bad { color: var(--bad); background: var(--bad-bg); }
+
+/* Charts */
+.ev .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 24px; }
+.ev .chart { position: relative; min-width: 0; }
+.ev .chart svg { display: block; width: 100%; }
+.ev .chart text { font: 11px Verdana, sans-serif; fill: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.ev .chart .grid { stroke: var(--grid); stroke-width: 1; }
+.ev .chart .column { fill: var(--series); }
+.ev .chart .hit { fill: transparent; outline: none; }
+.ev .chart .hit:hover + .column, .ev .chart .hit:focus + .column { fill: #1757ac; }
+.ev .tip { position: absolute; pointer-events: none; background: #fff; border: 1px solid var(--line); border-radius: 4px; box-shadow: 0 2px 8px rgba(0, 0, 0, .15); padding: 6px 10px; white-space: nowrap; font-size: 12px; z-index: 5; }
+.ev .tip b { display: block; font-size: 14px; }
+.ev details { margin-top: 8px; }
+.ev summary { cursor: pointer; color: var(--ink-soft); }
+
+/* Tables */
+.ev .scroll { overflow-x: auto; }
+.ev table.res { table-layout: auto; font-size: 12px; }
+.ev table.res td, .ev table.res th { text-align: left; white-space: nowrap; }
+.ev table.res td.wrap { white-space: normal; min-width: 160px; }
+.ev table.res .num { text-align: right; font-variant-numeric: tabular-nums; }
+.ev details table.res { width: auto; min-width: 260px; }
+.ev .empty { border: 1px dashed #c4cbce; border-radius: 4px; padding: 18px; color: var(--ink-soft); }
+.ev tr.new td { animation: newRow 6s ease-out; }
+@keyframes newRow { from { background: #bfe6c2; } }
+
+/* Forms */
+.ev form { margin: 0; }
+.ev .fields { display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: flex-end; margin-bottom: 14px; }
+.ev .fields label { display: flex; flex-direction: column; gap: 3px; color: var(--ink-soft); }
+.ev input:not([type=hidden]), .ev select { width: 170px; max-width: 100%; height: 30px; margin: 0; padding: 4px 7px; font: 12px Verdana, sans-serif; color: var(--ink); border: 1px solid #b8c0c4; border-radius: 3px; background: #fff; }
+.ev input[type=number] { width: 110px; }
+.ev input.long { width: 260px; }
+.ev button { height: 30px; padding: 0 14px; border: 0; border-radius: 3px; background: #397079; color: #fff; font: 12px Verdana, sans-serif; cursor: pointer; white-space: nowrap; }
+.ev button:hover { background: #29575f; }
+.ev button.plain { background: #e6eaec; color: #333; }
+.ev button.plain:hover { background: #d6dcdf; }
+.ev button.danger { background: #b83a3a; }
+.ev button.danger:hover { background: #982c2c; }
+.ev button:disabled { background: #c9ced1; color: #555; cursor: not-allowed; }
+.ev .actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.ev .jump { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 12px 0 0; padding: 0; list-style: none; }
+.ev ol, .ev ul.plainList { margin: 0 0 12px; padding-left: 22px; max-width: 75ch; }
+.ev code { background: #f0f3f4; padding: 1px 5px; border-radius: 3px; overflow-wrap: anywhere; }
+.ev #commandResult { position: sticky; top: 8px; z-index: 10; box-shadow: 0 2px 8px rgba(0, 0, 0, .15); }
+.ev dialog { width: 420px; max-width: calc(100% - 32px); box-sizing: border-box; margin: auto; padding: 20px; border: 0; border-radius: 6px; color: var(--ink); box-shadow: 0 6px 30px rgba(0, 0, 0, .3); }
+.ev dialog::backdrop { background: rgba(0, 0, 0, .4); }
+.ev dialog p { margin-bottom: 18px; font-size: 14px; }
+.ev dialog .actions { justify-content: flex-end; }
+
+@media (max-width: 1300px) {
+	.ev .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+	.top-menu .container, .top-banner .container { width: auto; margin: 0 8px; }
+	ul.navigation { float: none; padding: 0; }
+	.content.ev { width: auto; margin: 8px; }
+	.ev .charts { grid-template-columns: minmax(0, 1fr); }
+	.ev .cards { grid-template-columns: minmax(0, 1fr); }
+	.ev .tiles { grid-template-columns: 1fr 1fr; }
+}

@@ -1,0 +1,81 @@
+<!--/*
+
+    SteVe - SteckdosenVerwaltung - https://github.com/steve-community/steve
+    Copyright (C) 2013-2026 SteVe Community Team
+    All Rights Reserved.
+
+    This program is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    This program is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+*/-->
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{00-layout :: layout(~{::pageContent})}">
+<body>
+<th:block th:fragment="pageContent">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" type="text/css" th:href="@{/static/css/dashboard.css}">
+<script type="text/javascript" th:src="@{/static/js/dashboard.js}" defer></script>
+<div class="content ev" id="dashboard" th:data-url="@{/manager/dashboard/data}" th:data-cards-url="@{/manager/dashboard/cards}" th:data-transaction-url="@{/manager/transactions/details/}">
+    <div class="bar">
+        <span class="soft" id="updated">Loading…</span>
+        <a th:href="@{/manager/evConfig}">EV Configuration</a>
+    </div>
+    <div class="note bad" id="connectionLost" role="alert" hidden></div>
+
+    <div id="loaded" hidden>
+        <h2>Overview</h2>
+        <div class="tiles" id="tiles"></div>
+
+        <h2>Connectors</h2>
+        <div class="cards" id="connectors"></div>
+        <div class="empty" id="noConnectors" hidden>No charger has reported its connectors yet.</div>
+
+        <h2>Live card log</h2>
+        <div class="scroll" id="cardLogBox" hidden><table class="res">
+            <thead><tr><th>Time</th><th>What happened</th><th>Card</th><th>Name or note</th><th>Status in SteVe</th><th>Charger</th><th>Connector</th></tr></thead>
+            <tbody id="cardLog"></tbody>
+        </table></div>
+        <div class="empty" id="noCards">No cards yet. A card appears here within a few seconds after it was used.</div>
+        <div class="soft" id="cardLogState" role="status" style="margin-top:8px"></div>
+
+        <h2>Energy</h2>
+        <div class="charts">
+            <div>
+                <h3>Energy per day, last 30 days (kWh)</h3>
+                <div class="chart" id="daily"></div>
+                <details><summary>Show as table</summary><div class="scroll"><table class="res">
+                    <thead><tr><th>Day</th><th class="num">Energy (kWh)</th><th class="num">Sessions</th></tr></thead><tbody id="dailyTable"></tbody>
+                </table></div></details>
+            </div>
+            <div>
+                <h3>Energy per month, last 12 months (kWh)</h3>
+                <div class="chart" id="monthly"></div>
+                <details><summary>Show as table</summary><div class="scroll"><table class="res">
+                    <thead><tr><th>Month</th><th class="num">Energy (kWh)</th><th class="num">Sessions</th></tr></thead><tbody id="monthlyTable"></tbody>
+                </table></div></details>
+            </div>
+        </div>
+
+        <h2>Recent sessions</h2>
+        <div class="scroll" id="sessionsBox"><table class="res">
+            <thead><tr>
+                <th>ID</th><th>Charger</th><th>Connector</th><th>Card</th><th>Start</th><th>Stop</th><th class="num">Duration</th>
+                <th class="num">Energy (kWh)</th><th class="num" id="costHead">Cost</th><th>Stop reason</th>
+            </tr></thead>
+            <tbody id="sessions"></tbody>
+        </table></div>
+        <div class="empty" id="noSessions" hidden>No charging sessions yet. They appear here once a car starts charging.</div>
+    </div>
+</div>
+</th:block>
+</body>
+</html>

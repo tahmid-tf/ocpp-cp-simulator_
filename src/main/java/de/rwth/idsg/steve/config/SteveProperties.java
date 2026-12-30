@@ -50,6 +50,34 @@ public class SteveProperties {
     Auth auth = new Auth();
     Jooq jooq = new Jooq();
     Ocpp ocpp = new Ocpp();
+    Dashboard dashboard = new Dashboard();
+
+    /**
+     * Relevant for the pages "Dashboard" and "EV Configuration"
+     */
+    @Data
+    public static class Dashboard {
+        /**
+         * Days and months of the energy totals start at midnight in this time zone. Everything else in SteVe stays in
+         * {@link SteveProperties#TIME_ZONE_ID}.
+         */
+        String timeZone = TIME_ZONE_ID;
+        String currency = "EUR";
+        CardReader cardReader = new CardReader();
+
+        /**
+         * Stations tell SteVe about a card only when it is used for charging. Some print every card they read on their
+         * debug cable. If a port is set, SteVe listens on it (and never sends anything) for the live card log.
+         */
+        @Data
+        public static class CardReader {
+            /** Serial port, for example COM5. Empty means disabled. */
+            String port = "";
+            int baudRate = 115200;
+            /** The station at the other end of the cable */
+            String chargeBoxId = "";
+        }
+    }
 
     @Data
     public static class Jooq {

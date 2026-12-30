@@ -45,6 +45,8 @@ import org.springframework.scheduling.concurrent.SimpleAsyncTaskScheduler;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
+import org.springframework.web.servlet.resource.ResourceUrlEncodingFilter;
+import org.springframework.web.servlet.resource.VersionResourceResolver;
 import tools.jackson.datatype.joda.JodaModule;
 
 import javax.sql.DataSource;
@@ -218,7 +220,19 @@ public class BeanConfiguration implements WebMvcConfigurer {
     public void addResourceHandlers(final ResourceHandlerRegistry registry) {
         registry.addResourceHandler("/static/**")
             .addResourceLocations("static/")
-            .setCacheControl(CacheControl.maxAge(30, TimeUnit.MINUTES).mustRevalidate());
+            .setCacheControl(CacheControl.maxAge(30, TimeUnit.MINUTES).mustRevalidate())
+            // All files in the war have the same constant date, so browsers cannot notice that a file has changed.
+            // With a hash of the content in the name, they load the new one.
+            .resourceChain(true)
+            .addResolver(new VersionResourceResolver().addContentVersionStrategy("/css/*.css", "/js/*.js"));
+    }
+
+    /**
+     * Adds the hash to the links in the templates
+     */
+    @Bean
+    public ResourceUrlEncodingFilter resourceUrlEncodingFilter() {
+        return new ResourceUrlEncodingFilter();
     }
 
     // -------------------------------------------------------------------------

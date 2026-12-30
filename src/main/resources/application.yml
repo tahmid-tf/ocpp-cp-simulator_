@@ -47,6 +47,18 @@ steve:
     password: ${auth.password}
     web-api-key: ${webapi.key}
     web-api-secret: ${webapi.value}
+  # Pages "Dashboard" and "EV Configuration"
+  dashboard:
+    # Days and months of the energy totals, and the times on these two pages. The rest of SteVe uses UTC.
+    time-zone: Asia/Dhaka
+    # ISO 4217 code. Prices are entered on the page "EV Configuration".
+    currency: BDT
+    # Debug cable of a station that prints the cards it reads. SteVe only listens. Only one program can use a port at a
+    # time, so close Docklight or similar. Leave the port empty to disable it.
+    card-reader:
+      port: COM5
+      baud-rate: 115200
+      charge-box-id: Z1
   ocpp:
     ws-session-select-strategy: ${ws.session.select.strategy}
     auto-register-unknown-stations: ${auto.register.unknown.stations}

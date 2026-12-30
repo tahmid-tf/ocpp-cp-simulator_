@@ -30,6 +30,7 @@ import de.rwth.idsg.steve.repository.dto.InsertTransactionParams;
 import de.rwth.idsg.steve.repository.dto.UpdateChargeboxParams;
 import de.rwth.idsg.steve.repository.dto.UpdateTransactionParams;
 import de.rwth.idsg.steve.service.dto.AuthTagContext;
+import de.rwth.idsg.steve.service.notification.OcppCardAccepted;
 import de.rwth.idsg.steve.service.notification.OcppStationBooted;
 import de.rwth.idsg.steve.service.notification.OcppStationStatusUpdate;
 import de.rwth.idsg.steve.service.notification.OcppTransactionEnded;
@@ -71,6 +72,7 @@ import ocpp.cs._2015._10.StatusNotificationResponse;
 import ocpp.cs._2015._10.StopTransactionRequest;
 import ocpp.cs._2015._10.StopTransactionResponse;
 import org.bouncycastle.pkcs.PKCS10CertificationRequest;
+import org.jetbrains.annotations.Nullable;
 import org.joda.time.DateTime;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.scheduling.TaskScheduler;
@@ -247,6 +249,8 @@ public class CentralSystemService16_Service {
         int transactionId = ocppServerRepository.insertTransaction(params);
 
         applicationEventPublisher.publishEvent(new OcppTransactionStarted(transactionId, params));
+        publishIfAccepted(info, chargeBoxIdentity, parameters.getConnectorId(), parameters.getIdTag(),
+            OcppCardAccepted.Action.ChargingStarted, parameters.getTimestamp());
 
         return new StartTransactionResponse()
                 .withIdTagInfo(info)
@@ -290,6 +294,8 @@ public class CentralSystemService16_Service {
             ocppServerRepository.updateTransaction(params);
             ocppServerRepository.insertMeterValues(chargeBoxIdentity, parameters.getTransactionData(), transaction);
             applicationEventPublisher.publishEvent(new OcppTransactionEnded(params));
+            publishIfAccepted(idTagInfo, chargeBoxIdentity, null,
+                parameters.getIdTag(), OcppCardAccepted.Action.ChargingStopped, parameters.getTimestamp());
         }
 
         return new StopTransactionResponse().withIdTagInfo(idTagInfo);
@@ -308,6 +314,9 @@ public class CentralSystemService16_Service {
                 null,
                 () -> new IdTagInfo().withStatus(AuthorizationStatus.INVALID)
         );
+
+        publishIfAccepted(idTagInfo, chargeBoxIdentity, null, parameters.getIdTag(),
+            OcppCardAccepted.Action.Checked, DateTime.now());
 
         return new AuthorizeResponse().withIdTagInfo(idTagInfo);
     }
@@ -415,6 +424,14 @@ public class CentralSystemService16_Service {
     // -------------------------------------------------------------------------
     // Helpers
     // -------------------------------------------------------------------------
+
+    private void publishIfAccepted(@Nullable IdTagInfo info, String chargeBoxId, @Nullable Integer connectorId,
+                                   String idTag, OcppCardAccepted.Action action, DateTime timestamp) {
+        if (info != null && info.getStatus() == AuthorizationStatus.ACCEPTED) {
+            applicationEventPublisher.publishEvent(
+                new OcppCardAccepted(chargeBoxId, connectorId, idTag, action, timestamp));
+        }
+    }
 
     /**
      * https://github.com/steve-community/steve/issues/1415
