@@ -25,6 +25,7 @@ import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.WebSocketSession;
 
 import java.nio.channels.ClosedChannelException;
+import java.util.regex.Pattern;
 
 /**
  * @author Sevket Goekay <sevketgokay@gmail.com>
@@ -33,6 +34,16 @@ import java.nio.channels.ClosedChannelException;
 @Slf4j
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class WebSocketLogger {
+
+    private static final Pattern DATA = Pattern.compile("(\"data\"\\s*:\\s*)\"(?:[^\"\\\\]++|\\\\.)*+\"", Pattern.DOTALL);
+
+    /**
+     * DataTransfer can contain secrets, for example the WiFi password of a station. Its content is not logged. Responses do
+     * not name their operation, but in OCPP 1.x only DataTransfer has a text field "data".
+     */
+    static String mask(String msg) {
+        return DATA.matcher(msg).replaceAll("$1\"***\"");
+    }
 
     public static void connected(String chargeBoxId, WebSocketSession session) {
         log.info("[chargeBoxId={}, sessionId={}] Connection is established", chargeBoxId, session.getId());
@@ -43,11 +54,11 @@ public final class WebSocketLogger {
     }
 
     public static void sending(String chargeBoxId, WebSocketSession session, String msg) {
-        log.info("[chargeBoxId={}, sessionId={}] Sending: {}", chargeBoxId, session.getId(), msg);
+        log.info("[chargeBoxId={}, sessionId={}] Sending: {}", chargeBoxId, session.getId(), mask(msg));
     }
 
     public static void willNotSend(String chargeBoxId, String webSocketSessionId, String msg) {
-        log.warn("[chargeBoxId={}, sessionId={}] Attempted to send to closed session: {}", chargeBoxId, webSocketSessionId, msg);
+        log.warn("[chargeBoxId={}, sessionId={}] Attempted to send to closed session: {}", chargeBoxId, webSocketSessionId, mask(msg));
     }
 
     public static void sendingPing(String chargeBoxId, WebSocketSession session) {
@@ -59,7 +70,7 @@ public final class WebSocketLogger {
     }
 
     public static void receivedText(String chargeBoxId, WebSocketSession session, String msg) {
-        log.info("[chargeBoxId={}, sessionId={}] Received: {}", chargeBoxId, session.getId(), msg);
+        log.info("[chargeBoxId={}, sessionId={}] Received: {}", chargeBoxId, session.getId(), mask(msg));
     }
 
     public static void receivedEmptyText(String chargeBoxId, WebSocketSession session) {

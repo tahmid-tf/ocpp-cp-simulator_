@@ -25,8 +25,7 @@ When the user says this (or "start SteVe", "run it"), do all of the following wi
    - `Listening on COM5 for the live card log` (failure: `Cannot open COM5`, usually because Docklight is open)
 
    If SteVe was already running, check instead that `netstat -ano | grep 192.168.1.17` shows `ESTABLISHED`.
-6. **Tell the user** whether SteVe, `Z1` and the debug cable are connected, and that they have to sign in again after a
-   restart.
+6. **Tell the user** whether SteVe, `Z1` and the debug cable are connected.
 
 Addresses: http://localhost:8080/steve/manager/dashboard on this PC, http://192.168.1.9:8080/steve/manager/dashboard on
 other devices in the same network. If this PC gets another IP address, the URL in the charger has to be changed too.
@@ -89,6 +88,10 @@ Settings are in `application.yml` under `steve.dashboard` (time zone Asia/Dhaka,
   has started cannot be changed or deleted.
 - **Browser cache**: `BeanConfiguration` adds a content hash to the names of CSS and JS files. All files in the war have
   the same date, so browsers would otherwise keep old versions.
+- **Sign-in**: lasts 12 hours without activity and survives restarts (`server.servlet.session` in `application.yml`). The
+  sign-ins are stored in `~/.steve/sessions`. Deleting those files while SteVe is stopped signs everyone out.
+- **Log**: `WebSocketLogger` hides the `data` of `DataTransfer` messages, because it can contain the WiFi password. The debug
+  cable and Docklight still show it.
 - **Menu**: `style.css` lets the menu wrap on narrow screens (affects all pages).
 
 Things to keep: confirmations use a `<dialog>` in the page, because Claude's built-in browser suppresses
@@ -97,6 +100,15 @@ Things to keep: confirmations use a `<dialog>` in the page, because Claude's bui
 ## Not done yet
 
 - The default admin password has not been changed. Anyone in the network who knows it can control the charger.
+- Changing the network settings (WiFi, LAN, 4G) and "My Cards" from SteVe. What we know (2026-12-30, this firmware only):
+  - The PYN Charger app sends them through Panyuan's own server ("MGMT" connection) as `DataTransfer` with `vendorId` `1`,
+    no `messageId`, and as `data` the text of a JSON list: `[{"dataId":408,"dataValue":"2"}]`.
+  - `401` server URL, `406` WiFi name, `407` WiFi password, `408` network mode (`2` WiFi, `0` probably LAN). `400` is
+    possibly the charging mode (`1` Standalone?). `800` to `803` are unknown. Never send those five.
+  - In Standalone Mode `Z1` connects only to Panyuan's server, not to SteVe. It must be in Network Mode for SteVe.
+  - SteVe sent `406` alone: `Z1` answered `Accepted`, but its screen kept the old name. Not checked after a restart. The user
+    stopped the test there, and the real name was sent back. So `Accepted` does not prove that a value is saved.
+  - Do not build a form on this until saving is proven. A wrong value can cut the charger off.
 - Automatic sending of the card list after every change was offered, not built.
 - Our work is on the local branch `ev-dashboard`, not pushed. `origin` is the public SteVe repository, and this file and
   `application.yml` contain details of the local setup, so do not push there. Commit only when the user asks.

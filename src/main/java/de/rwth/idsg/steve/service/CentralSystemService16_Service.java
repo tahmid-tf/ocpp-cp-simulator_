@@ -325,7 +325,8 @@ public class CentralSystemService16_Service {
      * Dummy implementation. This is new in OCPP 1.5. It must be vendor-specific.
      */
     public DataTransferResponse dataTransfer(DataTransferRequest parameters, String chargeBoxIdentity) {
-        log.warn("Cannot process DataTransfer from '{}'. Operation is not implemented. Rejecting DataTransfer={}", chargeBoxIdentity, parameters);
+        log.warn("Cannot process DataTransfer from '{}'. Operation is not implemented. Rejecting DataTransfer with vendorId={}, messageId={}",
+            chargeBoxIdentity, parameters.getVendorId(), parameters.getMessageId());
 
         // OCPP requires a status to be set. Since this is a dummy impl, set it to "Accepted".
         // https://github.com/steve-community/steve/pull/36

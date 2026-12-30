@@ -21,6 +21,12 @@ server:
   address: ${server.host}
   port: ${http.port}
   servlet.context-path: /${context.path}
+  # Keep users signed in for 12 hours without activity, also when SteVe restarts. The folder holds the sign-ins, so do not
+  # share it.
+  servlet.session:
+    timeout: 12h
+    persistent: true
+    store-dir: ${user.home}/.steve/sessions
   compression:
     enabled: ${server.gzip.enabled}
   ssl:
