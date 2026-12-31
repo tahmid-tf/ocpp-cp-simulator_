@@ -64,6 +64,7 @@ import ocpp.cs._2015._10.HeartbeatResponse;
 import ocpp.cs._2015._10.IdTagInfo;
 import ocpp.cs._2015._10.MeterValuesRequest;
 import ocpp.cs._2015._10.MeterValuesResponse;
+import ocpp.cs._2015._10.Reason;
 import ocpp.cs._2015._10.RegistrationStatus;
 import ocpp.cs._2015._10.StartTransactionRequest;
 import ocpp.cs._2015._10.StartTransactionResponse;
@@ -252,9 +253,37 @@ public class CentralSystemService16_Service {
         publishIfAccepted(info, chargeBoxIdentity, parameters.getConnectorId(), parameters.getIdTag(),
             OcppCardAccepted.Action.ChargingStarted, parameters.getTimestamp());
 
+        if (info.getStatus() != AuthorizationStatus.ACCEPTED) {
+            endRefusedTransaction(transactionId, params);
+        }
+
         return new StartTransactionResponse()
                 .withIdTagInfo(info)
                 .withTransactionId(transactionId);
+    }
+
+    /**
+     * Stations can start a transaction without asking first, for example with a card from their local list. If we refuse it,
+     * some never send a StopTransaction. It would stay active forever, and the card could not be used anymore because of it.
+     *
+     * The actor is "manual", because a StopTransaction of the station can still follow, and then replaces this one.
+     */
+    private void endRefusedTransaction(int transactionId, InsertTransactionParams start) {
+        var transaction = ocppServerRepository.getTransaction(start.getChargeBoxId(), null, transactionId);
+        if (transaction != null && transaction.getStopTimestamp() != null) {
+            return; // the station has repeated the message of a transaction that has ended already
+        }
+
+        ocppServerRepository.updateTransaction(
+            UpdateTransactionParams.builder()
+                                   .chargeBoxId(start.getChargeBoxId())
+                                   .transactionId(transactionId)
+                                   .stopTimestamp(start.getStartTimestamp())
+                                   .stopMeterValue(start.getStartMeterValue())
+                                   .stopReason(Reason.DE_AUTHORIZED.value())
+                                   .eventTimestamp(DateTime.now())
+                                   .eventActor(TransactionStopEventActor.manual)
+                                   .build());
     }
 
     public StopTransactionResponse stopTransaction(StopTransactionRequest parameters, String chargeBoxIdentity) {

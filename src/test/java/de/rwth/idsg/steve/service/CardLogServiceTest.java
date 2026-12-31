@@ -69,7 +69,7 @@ public class CardLogServiceTest {
     public void setup() {
         var properties = new SteveProperties();
         properties.getDashboard().setTimeZone("Asia/Dhaka");
-        log = new CardLogService(ocppTagService, new CardReaderService(publisher, properties), properties);
+        log = new CardLogService(ocppTagService, properties);
         OcppTagOverview tag = mock(OcppTagOverview.class);
         when(tag.getIdTag()).thenReturn("A");
         when(tag.getNote()).thenReturn("Card 2");
@@ -88,7 +88,6 @@ public class CardLogServiceTest {
         assertNull(entries.getFirst().note());
         assertEquals("Active", entries.getLast().cardState());
         assertEquals("Unknown", entries.getFirst().cardState());
-        assertNull(log.getLog().readerPort());
     }
 
     @Test

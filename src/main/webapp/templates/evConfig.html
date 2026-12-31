@@ -21,11 +21,12 @@
 <html xmlns:th="http://www.thymeleaf.org" th:replace="~{00-layout :: layout(~{::pageContent})}">
 <body>
 <th:block th:fragment="pageContent">
-<meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" type="text/css" th:href="@{/static/css/dashboard.css}">
+<script type="text/javascript" th:src="@{/static/js/live.js}" defer></script>
 <script type="text/javascript" th:src="@{/static/js/evConfig.js}" defer></script>
-<div class="content ev" id="evConfig" th:data-command-url="@{/manager/evConfig/command/}"
+<div class="content ev" id="evConfig" th:data-command-url="@{/manager/evConfig/command/}" th:data-live-url="@{/manager/dashboard/live}"
      th:with="cb=${station?.chargeBoxId}, off=${station == null or !station.online}">
+    <h1>EV Configuration</h1>
     <div class="bar">
         <form th:action="@{/manager/evConfig}" method="get" class="actions" th:if="${station != null}">
             <label>Charger
@@ -33,16 +34,15 @@
                     <option th:each="s : ${stations}" th:value="${s}" th:text="${s}" th:selected="${s == cb}"></option>
                 </select>
             </label>
-            <span class="chip" th:classappend="${off ? 'bad' : 'good'}" th:text="${off ? '✕ Offline' : '✓ Online'}"></span>
+            <span id="stationState" th:data-station="${cb}" th:data-online="${!off}" class="chip" th:classappend="${off ? 'bad' : 'good'}" th:text="${off ? '✕ Offline' : '✓ Online'}"></span>
         </form>
-        <a th:href="@{/manager/dashboard}">Dashboard</a>
+        <a class="linkButton" th:href="@{/manager/dashboard}">Dashboard</a>
     </div>
     <ul class="jump">
         <li><a href="#cards">Cards</a></li><li><a href="#prices">Prices</a></li><li><a href="#charging">Charging</a></li>
         <li><a href="#reservations">Reservations</a></li><li><a href="#controls">Controls</a></li><li><a href="#network">Network</a></li>
         <li><a href="#onCharger">On the charger only</a></li>
     </ul>
-    <br>
     <div class="note good" role="status" th:if="${saved}" th:text="${saved}"></div>
     <div class="note bad" role="alert" th:if="${notSaved}" th:text="${notSaved}"></div>
     <div class="note" id="commandResult" role="status" hidden></div>
@@ -56,6 +56,7 @@
     <div class="note warn" th:if="${station == null}">No charger is registered yet. <a th:href="@{/manager/chargepoints}">Add a charge point</a>.</div>
     <div class="note warn" th:if="${station != null and off}">This charger is offline. Cards and prices can be changed, but nothing can be sent to it.</div>
 
+    <div class="panel">
     <h2 id="cards">Cards</h2>
     <p class="soft">Only cards in this list can charge. They apply to all chargers.</p>
     <div class="note warn" th:if="${!#lists.isEmpty(unknownCards)}">
@@ -106,7 +107,9 @@
         <button type="submit" class="plain" th:disabled="${off}">Send cards to charger</button>
         <span class="soft">Lets the charger accept these cards while SteVe is unreachable. Send them again after every change.</span>
     </form>
+    </div>
 
+    <div class="panel">
     <h2 id="prices">Prices</h2>
     <p><th:block th:if="${currentTariff != null}">Current price:
         <strong th:text="|${currency} ${#numbers.formatDecimal(currentTariff.totalPerKwh(), 1, 2)} per kWh|"></strong>
@@ -135,8 +138,10 @@
         </tr>
         </tbody>
     </table></div>
+    </div>
 
     <th:block th:if="${station != null}">
+    <div class="panel">
     <h2 id="charging">Charging</h2>
     <h3>Current limit</h3>
     <p class="soft" th:text="|Lowers the current of a connector, between ${minAmpere} and ${maxAmpere} A. It can never raise it above the charger's own setting.|"></p>
@@ -171,7 +176,9 @@
         <button type="submit" class="plain" th:disabled="${off}">Read settings from charger</button>
         <span class="soft">Shows the last values the charger reported.</span>
     </form>
+    </div>
 
+    <div class="panel">
     <h2 id="reservations">Reservations</h2>
     <p class="soft">Keeps a connector free for one card. This is not the charger's own Reservation Mode.</p>
     <form class="command fields" th:action="@{/manager/evConfig/command/reserve}" method="post">
@@ -192,7 +199,9 @@
             </form></td>
         </tr></tbody>
     </table></div>
+    </div>
 
+    <div class="panel">
     <h2 id="controls">Controls</h2>
     <form class="command fields" th:action="@{/manager/evConfig/command/start}" method="post" data-confirm="Start charging on this connector?">
         <input type="hidden" name="chargeBoxId" th:value="${cb}">
@@ -224,7 +233,9 @@
         <input type="hidden" name="chargeBoxId" th:value="${cb}">
         <button type="submit" class="danger" th:disabled="${off}">Restart charger</button>
     </form>
+    </div>
 
+    <div class="panel">
     <h2 id="network">Network</h2>
     <p class="soft">The charger does not let SteVe change its network settings. Change them on its screen.</p>
     <div class="cards" th:if="${station.network != null}"><div class="card"><dl style="margin:0" th:with="n=${station.network}">
@@ -250,7 +261,9 @@
         <li>In <strong>Basic Parameter</strong>, set Charger NO. to <code th:text="${cb}"></code>.</li>
         <li>Save and restart the charger. It must be on the same network as SteVe.</li>
     </ol>
+    </div>
 
+    <div class="panel">
     <h2 id="onCharger">On the charger only</h2>
     <p>These settings cannot be read or changed from SteVe:</p>
     <ul class="plainList">
@@ -261,6 +274,7 @@
         <li>Cards for Standalone Mode (My Cards)</li>
         <li>The administrator password (Password change)</li>
     </ul>
+    </div>
     </th:block>
 </div>
 </th:block>

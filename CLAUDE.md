@@ -22,10 +22,9 @@ When the user says this (or "start SteVe", "run it"), do all of the following wi
    reconnects by itself within about another 30:
    - `Started SteveApplication` (failure: `Application run failed`)
    - `The boot of the chargebox 'Z1' ... is acknowledged`
-   - `Listening on COM5 for the live card log` (failure: `Cannot open COM5`, usually because Docklight is open)
 
    If SteVe was already running, check instead that `netstat -ano | grep 192.168.1.17` shows `ESTABLISHED`.
-6. **Tell the user** whether SteVe, `Z1` and the debug cable are connected.
+6. **Tell the user** whether SteVe is running and `Z1` is connected.
 
 Addresses: http://localhost:8080/steve/manager/dashboard on this PC, http://192.168.1.9:8080/steve/manager/dashboard on
 other devices in the same network. If this PC gets another IP address, the URL in the charger has to be changed too.
@@ -35,7 +34,7 @@ other devices in the same network. If this PC gets another IP address, the URL i
 ```bash
 export JAVA_HOME="$(cygpath -w "$HOME/.jdks/temurin-25/jdk-25.0.5.1+2")"
 ./mvnw -B -ntp package -Pprod,mysql
-./mvnw -B -ntp test -Pprod,mysql -DskipTests=false '-Dtest=CardReaderServiceTest,CardLogServiceTest,DashboardServiceTest,TariffServiceTest,EvConfigServiceTest,SoapRequestValidationTest,ChargePointServiceConnectorStatusTest,ChargePointServiceClientTest'
+./mvnw -B -ntp test -Pprod,mysql -DskipTests=false '-Dtest=WebSocketLoggerTest,CardLogServiceTest,DashboardServiceTest,TariffServiceTest,EvConfigServiceTest,SoapRequestValidationTest,ChargePointServiceConnectorStatusTest,ChargePointServiceClientTest'
 ```
 
 - Stop SteVe before `package`, because Windows locks the running war. `test` works while it runs.
@@ -51,7 +50,7 @@ export JAVA_HOME="$(cygpath -w "$HOME/.jdks/temurin-25/jdk-25.0.5.1+2")"
 - URL set in the charger: `ws://192.168.1.9:8080/steve/websocket/CentralSystemService`, **without** a `/` at the end. It
   adds `/Z1` itself. Its Charging Mode must be Network Mode.
 - It reports a rated current of 16 A, so the page allows limits of 6 to 16 A only.
-- Tested on it: changing the reading interval, sending the card list, reading cards on the debug cable. **Not tested yet**:
+- Tested on it: changing the reading interval, sending the card list. **Not tested yet**:
   a real charge (no car connected so far) and all commands in the next point. The user was told to have the installation
   and earthing confirmed by an electrician before the first charge.
 - Ask before sending restart, unlock, availability, QR code, current limit, reservation or start/stop commands to it.
@@ -67,21 +66,28 @@ export JAVA_HOME="$(cygpath -w "$HOME/.jdks/temurin-25/jdk-25.0.5.1+2")"
 - `LocalPreAuthorize` and `LocalAuthListEnabled` are on, so `Z1` may accept a card of its local list without asking SteVe.
   A blocked or deleted card can therefore still work until the list is sent again.
 - Without a car, or on its "Unlock Card" screen, the charger tells SteVe nothing about a card. It only prints the card
-  number on the debug cable (CP210x, COM5, 115200 baud).
+  number on its debug cable (CP210x, COM5, 115200 baud), which SteVe does not use: the user wants everything over OCPP,
+  because remote sites have no cable. Such cards do not appear in the live card log.
 - Deleting an OCPP tag also deletes all its charging sessions (database cascade). EV Configuration refuses this, but
   SteVe's own OCPP Tags page does not. Block the card instead.
 
 ## What we added
 
-Settings are in `application.yml` under `steve.dashboard` (time zone Asia/Dhaka, currency BDT, card reader port).
+Settings are in `application.yml` under `steve.dashboard` (time zone Asia/Dhaka, currency BDT).
 
 - **Dashboard** (`/manager/dashboard`): `DashboardController`, `DashboardService`, `DashboardRepository`,
   `dashboard.html`, `dashboard.js`, `dashboard.css`. Refreshes every 10 seconds.
 - **Live card log** on the Dashboard, every 2 seconds, last 20 entries, in memory only (empty after a restart):
   - `CardLogService` collects the entries.
   - `CentralSystemService16_Service` publishes `OcppCardAccepted` for valid cards the charger sends over OCPP.
-  - `CardReaderService` publishes `CardRead` for every card printed on the debug cable. It only listens and must never
-    write to the port.
+  - Cards that SteVe refuses do not appear. Showing them was offered, not built.
+- **Refused cards**: if SteVe refuses a StartTransaction (card blocked, expired, unknown or in use), it ends that session at once
+  with the reason `DeAuthorized` (`endRefusedTransaction` in `CentralSystemService16_Service`). `Z1` starts cards of its local
+  list without asking and sends no stop after a refusal, so such sessions stayed open and locked the card.
+- **Offline detection**: `ws-ping-interval` in `application.yml` is 45 seconds, as the user asked (SteVe's default: 15 minutes). If the network of
+  the charger is cut, nothing closes the connection. Only a failed ping ends it, on Windows about 20 seconds later (Linux waits
+  much longer by default). So a cut shows after 20 to 65 seconds.
+  `live.js` keeps both pages current without a reload: they ask `/manager/dashboard/live` every 2 to 3 seconds.
 - **EV Configuration** (`/manager/evConfig`): `EvConfigController`, `EvConfigService`, `evConfig.html`, `evConfig.js`.
   Only settings in the `EvSetting` whitelist can be changed. `AuthorizationKey` must never be shown or logged.
 - **Prices**: `TariffService`, table `ev_tariff`. A session keeps the price that applied when it started, so a price that
@@ -92,7 +98,10 @@ Settings are in `application.yml` under `steve.dashboard` (time zone Asia/Dhaka,
   sign-ins are stored in `~/.steve/sessions`. Deleting those files while SteVe is stopped signs everyone out.
 - **Log**: `WebSocketLogger` hides the `data` of `DataTransfer` messages, because it can contain the WiFi password. The debug
   cable and Docklight still show it.
-- **Menu**: `style.css` lets the menu wrap on narrow screens (affects all pages).
+- **Look of all pages**: `theme.css` is loaded after SteVe's own `style.css` and only overrides it, so later SteVe updates
+  merge easily. `dashboard.css` adds the parts of our two pages. Class names like `info` and `warning` also exist in
+  `style.css`. No fonts, icons or scripts from the internet, so that it works offline.
+- **Menu**: in `00-layout.html`, with `menu.js` for submenus, the current page and the menu button on narrow screens.
 
 Things to keep: confirmations use a `<dialog>` in the page, because Claude's built-in browser suppresses
 `window.confirm()` and answers "Cancel". Text from the charger is inserted as text, never as HTML.

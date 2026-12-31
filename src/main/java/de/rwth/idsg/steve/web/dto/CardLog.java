@@ -21,9 +21,7 @@ package de.rwth.idsg.steve.web.dto;
 import java.util.List;
 
 /**
- * @param entries         the most recent first
- * @param readerPort      port of the debug cable, null when none is configured
- * @param readerConnected whether SteVe is listening on it
+ * @param entries the most recent first
  */
-public record CardLog(List<CardLogEntry> entries, String readerPort, boolean readerConnected) {
+public record CardLog(List<CardLogEntry> entries) {
 }

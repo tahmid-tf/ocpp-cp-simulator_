@@ -29,6 +29,7 @@ import de.rwth.idsg.steve.web.dto.ConnectorStatusForm;
 import de.rwth.idsg.steve.web.dto.DashboardData;
 import de.rwth.idsg.steve.web.dto.DashboardData.EnergyBucket;
 import de.rwth.idsg.steve.web.dto.DashboardData.PhaseValue;
+import ocpp.cs._2015._10.Reason;
 import org.jetbrains.annotations.Nullable;
 import org.joda.time.DateTime;
 import org.joda.time.DateTimeZone;
@@ -98,7 +99,9 @@ public class DashboardService {
 
         List<Tariff> tariffs = tariffService.getTariffs();
         List<ChargingSession> active = dashboardRepository.getActiveSessions();
-        List<ChargingSession> stopped = dashboardRepository.getSessionsStoppedSince(firstMonth.toDateTimeAtStartOfDay(timeZone));
+        List<ChargingSession> stopped = dashboardRepository.getSessionsStoppedSince(firstMonth.toDateTimeAtStartOfDay(timeZone)).stream()
+            .filter(s -> !isRefused(s))
+            .toList();
         List<DashboardData.Connector> connectors = getConnectors(active, tariffs, now);
 
         List<EnergyBucket> daily = getBuckets(stopped, today.minusDays(DAYS - 1), DAYS, LocalDate::plusDays, d -> d);
@@ -263,6 +266,14 @@ public class DashboardService {
     }
 
     @Nullable
+    /**
+     * The card was not accepted, so nothing was charged. With energy, it was a real session that was ended for this reason.
+     */
+    private static boolean isRefused(ChargingSession s) {
+        BigDecimal energy = energyOf(s);
+        return Reason.DE_AUTHORIZED.value().equals(s.stopReason()) && energy != null && energy.signum() == 0;
+    }
+
     private static BigDecimal energyOf(ChargingSession s) {
         return difference(s.startValue(), s.stopValue());
     }

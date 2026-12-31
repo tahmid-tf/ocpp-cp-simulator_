@@ -31,6 +31,7 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" th:fragment="layout(content)">
 <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <!--/* Context path for static JS (e.g. AJAX URLs in static/js/snippets/*.js) */-->
     <meta name="ctx-path" th:content="@{/}" />
     <link rel="icon" th:href="@{/static/images/favicon.ico}" type="image/x-icon" />
@@ -38,60 +39,59 @@
     <link rel="stylesheet" type="text/css" th:href="@{/static/css/style.css}">
     <link rel="stylesheet" type="text/css" th:href="@{/static/css/jquery-ui.min.css}">
     <link rel="stylesheet" type="text/css" th:href="@{/static/css/jquery-ui-timepicker-addon.min.css}">
+    <link rel="stylesheet" type="text/css" th:href="@{/static/css/theme.css}">
     <script type="text/javascript" th:src="@{/static/js/jquery-2.0.3.min.js}"></script>
     <script type="text/javascript" th:src="@{/static/js/jquery-ui.min.js}"></script>
     <script type="text/javascript" th:src="@{/static/js/jquery-ui-timepicker-addon.min.js}"></script>
     <script type="text/javascript" th:src="@{/static/js/script.js}"></script>
     <script type="text/javascript" th:src="@{/static/js/stupidtable.min.js}"></script>
+    <script type="text/javascript" th:src="@{/static/js/menu.js}"></script>
     <title>SteVe - Steckdosenverwaltung</title>
 </head>
 <body>
 <div class="main">
-    <div class="top-banner">
-        <div class="container">
-            <a th:href="@{/manager/home}"><img th:src="@{/static/images/logo2.png}" height="80"></a>
-        </div>
-    </div>
-    <div class="top-menu">
-        <div class="container">
-                <ul class="navigation">
-                    <li><a th:href="@{/manager/home}">HOME</a></li>
-                    <li><a th:href="@{/manager/dashboard}">DASHBOARD</a></li>
-                    <li><a th:href="@{/manager/evConfig}">EV CONFIGURATION</a></li>
-                    <li><a>DATA MANAGEMENT &raquo;</a>
-                        <ul>
-                            <li><a th:href="@{/manager/chargepoints}">CHARGE POINTS</a></li>
-                            <li><a th:href="@{/manager/ocppTags}">OCPP TAGS</a></li>
-                            <li><a th:href="@{/manager/users}">USERS</a></li>
-                            <li><a th:href="@{/manager/chargingProfiles}">CHARGING PROFILES</a></li>
-                            <li><a th:href="@{/manager/reservations}">RESERVATIONS</a></li>
-                            <li><a th:href="@{/manager/transactions}">TRANSACTIONS</a></li>
-                        </ul>
-                    </li>
-                    <li><a>EVENTS AND CERTIFICATES &raquo;</a>
-                        <ul>
-                            <li><a th:href="@{/manager/events/security}">SECURITY EVENTS</a></li>
-                            <li><a th:href="@{/manager/events/status}">STATUS EVENTS</a></li>
-                            <li><a th:href="@{/manager/certificates/installed}">INSTALLED CERTIFICATES</a></li>
-                            <li><a th:href="@{/manager/certificates/signed}">SIGNED CERTIFICATES</a></li>
-                        </ul>
-                    </li>
-                    <li><a>OPERATIONS &raquo;</a>
-                        <ul>
-                            <li th:if="${ocpp12Enabled}"><a th:href="@{/manager/operations/v1.2}">OCPP v1.2</a></li>
-                            <li th:if="${ocpp15Enabled}"><a th:href="@{/manager/operations/v1.5}">OCPP v1.5</a></li>
-                            <li th:if="${ocpp16Enabled}"><a th:href="@{/manager/operations/v1.6}">OCPP v1.6</a></li>
-                            <li><a th:href="@{/manager/operations/tasks}">Tasks</a></li>
-                        </ul>
-                    </li>
-                    <li><a th:href="@{/manager/settings}">SETTINGS</a></li>
-                    <li><a th:href="@{/manager/log}">LOG</a></li>
-                    <li><a th:href="@{/manager/about}">ABOUT</a></li>
-                    <li><a th:href="@{/manager/swagger-ui/index.html}">APIs</a></li>
-                    <li><a th:href="@{/manager/signout}">SIGN OUT</a></li>
+    <header class="topbar">
+        <div class="topbar-inner">
+            <a class="brand" th:href="@{/manager/home}"><span class="brand-mark"></span>SteVe</a>
+            <button type="button" class="menu-button" id="menuButton" aria-controls="nav" aria-expanded="false">Menu</button>
+            <ul class="nav" id="nav">
+                <li><a th:href="@{/manager/home}">Home</a></li>
+                <li><a th:href="@{/manager/dashboard}">Dashboard</a></li>
+                <li><a th:href="@{/manager/evConfig}">EV Configuration</a></li>
+                <li><button type="button" aria-expanded="false">Data management</button>
+                    <ul>
+                        <li><a th:href="@{/manager/chargepoints}">Charge points</a></li>
+                        <li><a th:href="@{/manager/ocppTags}">OCPP tags</a></li>
+                        <li><a th:href="@{/manager/users}">Users</a></li>
+                        <li><a th:href="@{/manager/chargingProfiles}">Charging profiles</a></li>
+                        <li><a th:href="@{/manager/reservations}">Reservations</a></li>
+                        <li><a th:href="@{/manager/transactions}">Transactions</a></li>
+                    </ul>
+                </li>
+                <li><button type="button" aria-expanded="false">Events and certificates</button>
+                    <ul>
+                        <li><a th:href="@{/manager/events/security}">Security events</a></li>
+                        <li><a th:href="@{/manager/events/status}">Status events</a></li>
+                        <li><a th:href="@{/manager/certificates/installed}">Installed certificates</a></li>
+                        <li><a th:href="@{/manager/certificates/signed}">Signed certificates</a></li>
+                    </ul>
+                </li>
+                <li><button type="button" aria-expanded="false">Operations</button>
+                    <ul>
+                        <li th:if="${ocpp12Enabled}"><a th:href="@{/manager/operations/v1.2}">OCPP v1.2</a></li>
+                        <li th:if="${ocpp15Enabled}"><a th:href="@{/manager/operations/v1.5}">OCPP v1.5</a></li>
+                        <li th:if="${ocpp16Enabled}"><a th:href="@{/manager/operations/v1.6}">OCPP v1.6</a></li>
+                        <li><a th:href="@{/manager/operations/tasks}">Tasks</a></li>
+                    </ul>
+                </li>
+                <li><a th:href="@{/manager/settings}">Settings</a></li>
+                <li><a th:href="@{/manager/log}">Log</a></li>
+                <li><a th:href="@{/manager/about}">About</a></li>
+                <li><a th:href="@{/manager/swagger-ui/index.html}">APIs</a></li>
+                <li><a th:href="@{/manager/signout}">Sign out</a></li>
                 </ul>
-            </div>
         </div>
+    </header>
     <div class="main-wrapper">
         <th:block th:replace="${content}" />
     </div>

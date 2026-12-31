@@ -16,12 +16,15 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-package de.rwth.idsg.steve.service.notification;
+package de.rwth.idsg.steve.web.dto;
 
-import org.joda.time.DateTime;
+import java.util.List;
 
 /**
- * A station read a card, as seen on its debug cable. This says nothing about whether the card may charge.
+ * What the pages ask for every few seconds. Without new cards it needs no database query.
+ *
+ * @param entries the last cards, the most recent first
+ * @param online  the stations that are connected now
  */
-public record CardRead(String chargeBoxId, String idTag, DateTime timestamp) {
+public record DashboardLive(List<CardLogEntry> entries, List<String> online) {
 }

@@ -109,6 +109,20 @@ public class DashboardServiceTest {
     }
 
     @Test
+    public void refusedCardsAreNoSessions() {
+        DateTime time = DateTime.parse("2026-02-28T18:30:00Z");
+        stopped(
+            new ChargingSession(1, "Z1", 1, "CARD", time, "0", time, "0", "DeAuthorized"),
+            new ChargingSession(2, "Z1", 1, "CARD", time, "0", time, "2000", "DeAuthorized"));
+
+        var data = service.getData(NOW);
+
+        assertEquals(1, data.summary().sessionsMonth());
+        assertNumber("2", data.summary().energyMonth());
+        assertEquals(2, data.recentSessions().size());
+    }
+
+    @Test
     public void invalidMeterValuesAreLeftOut() {
         stopped(
             finished(1, "2026-02-28T18:30:00Z", "abc", "1000"),

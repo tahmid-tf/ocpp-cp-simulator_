@@ -19,9 +19,10 @@
 package de.rwth.idsg.steve.web.controller;
 
 import de.rwth.idsg.steve.service.CardLogService;
+import de.rwth.idsg.steve.service.ChargePointService;
 import de.rwth.idsg.steve.service.DashboardService;
-import de.rwth.idsg.steve.web.dto.CardLog;
 import de.rwth.idsg.steve.web.dto.DashboardData;
+import de.rwth.idsg.steve.web.dto.DashboardLive;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Controller;
@@ -36,6 +37,7 @@ public class DashboardController {
 
     private final DashboardService dashboardService;
     private final CardLogService cardLogService;
+    private final ChargePointService chargePointService;
 
     @GetMapping
     public String get() {
@@ -49,8 +51,9 @@ public class DashboardController {
     }
 
     @ResponseBody
-    @GetMapping(value = "/cards", produces = MediaType.APPLICATION_JSON_VALUE)
-    public CardLog getCards() {
-        return cardLogService.getLog();
+    @GetMapping(value = "/live", produces = MediaType.APPLICATION_JSON_VALUE)
+    public DashboardLive getLive() {
+        return new DashboardLive(cardLogService.getLog().entries(),
+            chargePointService.getChargeBoxIdsOfConnectedJsonStations().stream().sorted().toList());
     }
 }

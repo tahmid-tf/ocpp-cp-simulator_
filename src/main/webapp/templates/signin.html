@@ -20,28 +20,29 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="icon" th:href="@{/static/images/favicon.ico}" type="image/x-icon" />
     <link rel="shortcut icon" th:href="@{/static/images/favicon.ico}" type="image/x-icon" />
     <link rel="stylesheet" type="text/css" th:href="@{/static/css/style.css}">
+    <link rel="stylesheet" type="text/css" th:href="@{/static/css/theme.css}">
     <title>SteVe - Steckdosenverwaltung</title>
 </head>
 <body>
 <div class="main">
-<div class="top-banner"><div class="container"><a th:href="@{/manager/home}"><img th:src="@{/static/images/logo2.png}" height="80"></a></div></div>
-<div class="top-menu"></div>
-<div class="main-wrapper">
-    <div class="error" th:if="${param.error != null}">Your name or password is incorrect.</div>
+<header class="topbar"><div class="topbar-inner"><a class="brand" th:href="@{/manager/home}"><span class="brand-mark"></span>SteVe</a></div></header>
+<div class="main-wrapper"><div class="signin">
+    <div class="error" role="alert" th:if="${param.error != null}">Your name or password is incorrect.</div>
     <div class="content">
-        <section><span>Sign In</span></section>
+        <h1>Sign in</h1>
+        <p>Manage your chargers with SteVe.</p>
         <!--/* th:action adds the CSRF token as hidden input automatically */-->
         <form method="POST" th:action="@{/manager/signin}">
-            <table class="userInput">
-                <tr><td>Name:</td><td><input type="text" name="username" id="username" required /></td></tr>
-                <tr><td>Password:</td><td><input type="password" name="password" id="password" required /></td></tr>
-                <tr><td></td><td id="add_space"><input type="submit" value="Sign In"></td></tr>
-            </table>
+            <label>Name <input type="text" name="username" id="username" autocomplete="username" required autofocus /></label>
+            <label>Password <input type="password" name="password" id="password" autocomplete="current-password" required /></label>
+            <input type="submit" value="Sign in">
         </form>
     </div>
 </div></div>
+</div>
 </body>
 </html>

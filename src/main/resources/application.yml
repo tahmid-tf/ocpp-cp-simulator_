@@ -59,12 +59,6 @@ steve:
     time-zone: Asia/Dhaka
     # ISO 4217 code. Prices are entered on the page "EV Configuration".
     currency: BDT
-    # Debug cable of a station that prints the cards it reads. SteVe only listens. Only one program can use a port at a
-    # time, so close Docklight or similar. Leave the port empty to disable it.
-    card-reader:
-      port: COM5
-      baud-rate: 115200
-      charge-box-id: Z1
   ocpp:
     ws-session-select-strategy: ${ws.session.select.strategy}
     auto-register-unknown-stations: ${auto.register.unknown.stations}
@@ -86,7 +80,10 @@ steve:
     # OCPP level are not dropped by the station, or by an intermediary such as a proxy, a load balancer or
     # a NAT gateway. Managed proxies often close idle WebSockets after 60 to 100 seconds, which is well
     # below our default. Keep it under the Jetty idle timeout, minimum 1s, or 0 to disable pings entirely.
-    ws-ping-interval: 15m
+    #
+    # Short here, because the ping is also how we notice a station whose network was cut: nothing closes such a
+    # connection, until an unanswered ping makes the operating system give up on it (Windows: about 20 seconds).
+    ws-ping-interval: 45s
 
     # SteVe keeps the last heartbeat of each station in memory, and saves it to the database at this interval
     # and on shutdown. The last heartbeat is the time of the last OCPP message of any kind, not only of a

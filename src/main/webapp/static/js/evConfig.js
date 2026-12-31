@@ -22,6 +22,7 @@
 
     var POLL_MS = 700;
     var TIMEOUT_MS = 30000;
+    var STATE_REFRESH_MS = 3000;
     var STORE = "evConfigResult";
 
     var root = document.getElementById("evConfig");
@@ -154,6 +155,28 @@
             input.form.elements.note.focus();
         });
     });
+
+    // The buttons depend on whether the charger is online. Reloads for that, but never while something is typed or running.
+    var state = document.getElementById("stationState");
+    var edited = false;
+    root.addEventListener("input", function () { edited = true; });
+
+    function refreshState() {
+        return evLive.json(root.dataset.liveUrl).then(function (live) {
+            var online = live.online.includes(state.dataset.station);
+            if (String(online) === state.dataset.online) { return; }
+            state.dataset.online = online;
+            state.className = "chip " + (online ? "good" : "bad");
+            state.textContent = online ? "✓ Online" : "✕ Offline";
+            if (busy) { return; }
+            if (edited || dialog.open) {
+                show(online ? "good" : "warn", "The charger is " + (online ? "online again" : "offline now") + ". Reload the page to update the buttons.");
+            } else {
+                location.reload();
+            }
+        }).catch(function () { }); // the next one may work
+    }
+    if (state) { evLive.repeat(refreshState, STATE_REFRESH_MS); }
 
     var stored = sessionStorage.getItem(STORE);
     if (stored) {

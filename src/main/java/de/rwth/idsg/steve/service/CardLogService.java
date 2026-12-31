@@ -20,7 +20,6 @@ package de.rwth.idsg.steve.service;
 
 import de.rwth.idsg.steve.config.SteveProperties;
 import de.rwth.idsg.steve.repository.dto.OcppTag;
-import de.rwth.idsg.steve.service.notification.CardRead;
 import de.rwth.idsg.steve.service.notification.OcppCardAccepted;
 import de.rwth.idsg.steve.web.dto.CardLog;
 import de.rwth.idsg.steve.web.dto.CardLogEntry;
@@ -40,8 +39,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The last cards for the live log of the dashboard: valid ones that stations have sent, and all that were read on the
- * debug cable. Kept in memory only.
+ * The last valid cards that stations have sent over OCPP, for the live log of the dashboard. Kept in memory only.
  */
 @Service
 public class CardLogService {
@@ -49,32 +47,22 @@ public class CardLogService {
     static final int MAX_ENTRIES = 20;
 
     private final OcppTagService ocppTagService;
-    private final CardReaderService cardReaderService;
     private final DateTimeFormatter format;
 
     private final Deque<Entry> entries = new ArrayDeque<>();
     private long lastId = 0;
 
-    public CardLogService(OcppTagService ocppTagService, CardReaderService cardReaderService, SteveProperties steveProperties) {
+    public CardLogService(OcppTagService ocppTagService, SteveProperties steveProperties) {
         this.ocppTagService = ocppTagService;
-        this.cardReaderService = cardReaderService;
         this.format = DateTimeFormat.forPattern("yyyy-MM-dd HH:mm:ss")
             .withZone(DateTimeZone.forID(steveProperties.getDashboard().getTimeZone()));
     }
 
     @EventListener
     public void cardAccepted(OcppCardAccepted event) {
-        add(event.timestamp(), event.idTag(), event.chargeBoxId(), event.connectorId(), event.action().name());
-    }
-
-    @EventListener
-    public void cardRead(CardRead event) {
-        add(event.timestamp(), event.idTag(), event.chargeBoxId(), null, "Read");
-    }
-
-    private void add(DateTime time, String idTag, String chargeBoxId, @Nullable Integer connectorId, String action) {
         synchronized (entries) {
-            entries.addFirst(new Entry(++lastId, time, idTag, chargeBoxId, connectorId, action));
+            entries.addFirst(new Entry(++lastId, event.timestamp(), event.idTag(), event.chargeBoxId(),
+                event.connectorId(), event.action().name()));
             if (entries.size() > MAX_ENTRIES) {
                 entries.removeLast();
             }
@@ -82,7 +70,7 @@ public class CardLogService {
     }
 
     public CardLog getLog() {
-        return new CardLog(getEntries(), cardReaderService.getPort(), cardReaderService.isConnected());
+        return new CardLog(getEntries());
     }
 
     private List<CardLogEntry> getEntries() {

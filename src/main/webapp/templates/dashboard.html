@@ -21,59 +21,59 @@
 <html xmlns:th="http://www.thymeleaf.org" th:replace="~{00-layout :: layout(~{::pageContent})}">
 <body>
 <th:block th:fragment="pageContent">
-<meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" type="text/css" th:href="@{/static/css/dashboard.css}">
+<script type="text/javascript" th:src="@{/static/js/live.js}" defer></script>
 <script type="text/javascript" th:src="@{/static/js/dashboard.js}" defer></script>
-<div class="content ev" id="dashboard" th:data-url="@{/manager/dashboard/data}" th:data-cards-url="@{/manager/dashboard/cards}" th:data-transaction-url="@{/manager/transactions/details/}">
-    <div class="bar">
-        <span class="soft" id="updated">Loading…</span>
-        <a th:href="@{/manager/evConfig}">EV Configuration</a>
+<div class="content ev" id="dashboard" th:data-url="@{/manager/dashboard/data}" th:data-live-url="@{/manager/dashboard/live}" th:data-transaction-url="@{/manager/transactions/details/}">
+    <div class="bar title">
+        <h1>Charging overview</h1>
+        <div class="bar">
+            <span class="live" id="live"><span class="soft" id="updated">Loading…</span></span>
+            <a class="linkButton" th:href="@{/manager/evConfig}">EV Configuration</a>
+        </div>
     </div>
     <div class="note bad" id="connectionLost" role="alert" hidden></div>
 
     <div id="loaded" hidden>
-        <h2>Overview</h2>
         <div class="tiles" id="tiles"></div>
 
         <h2>Connectors</h2>
         <div class="cards" id="connectors"></div>
-        <div class="empty" id="noConnectors" hidden>No charger has reported its connectors yet.</div>
+        <div class="empty" id="noConnectors" data-icon="plug" hidden>No charger has reported its connectors yet.</div>
 
-        <h2>Live card log</h2>
-        <div class="scroll" id="cardLogBox" hidden><table class="res">
-            <thead><tr><th>Time</th><th>What happened</th><th>Card</th><th>Name or note</th><th>Status in SteVe</th><th>Charger</th><th>Connector</th></tr></thead>
-            <tbody id="cardLog"></tbody>
-        </table></div>
-        <div class="empty" id="noCards">No cards yet. A card appears here within a few seconds after it was used.</div>
-        <div class="soft" id="cardLogState" role="status" style="margin-top:8px"></div>
-
-        <h2>Energy</h2>
-        <div class="charts">
-            <div>
-                <h3>Energy per day, last 30 days (kWh)</h3>
-                <div class="chart" id="daily"></div>
-                <details><summary>Show as table</summary><div class="scroll"><table class="res">
-                    <thead><tr><th>Day</th><th class="num">Energy (kWh)</th><th class="num">Sessions</th></tr></thead><tbody id="dailyTable"></tbody>
-                </table></div></details>
+        <div class="panel">
+            <div class="bar">
+                <h2 id="chartTitle">Energy</h2>
+                <div class="switch" role="group" aria-label="Period of the energy chart">
+                    <button type="button" data-period="daily" aria-pressed="true">30 days</button>
+                    <button type="button" data-period="monthly" aria-pressed="false">12 months</button>
+                </div>
             </div>
-            <div>
-                <h3>Energy per month, last 12 months (kWh)</h3>
-                <div class="chart" id="monthly"></div>
-                <details><summary>Show as table</summary><div class="scroll"><table class="res">
-                    <thead><tr><th>Month</th><th class="num">Energy (kWh)</th><th class="num">Sessions</th></tr></thead><tbody id="monthlyTable"></tbody>
-                </table></div></details>
-            </div>
+            <div class="chart" id="chart" aria-labelledby="chartTitle"></div>
+            <details><summary>Show as table</summary><div class="scroll"><table class="res">
+                <thead><tr><th id="periodHead">Day</th><th class="num">Energy (kWh)</th><th class="num">Sessions</th></tr></thead><tbody id="chartTable"></tbody>
+            </table></div></details>
         </div>
 
-        <h2>Recent sessions</h2>
-        <div class="scroll" id="sessionsBox"><table class="res">
-            <thead><tr>
-                <th>ID</th><th>Charger</th><th>Connector</th><th>Card</th><th>Start</th><th>Stop</th><th class="num">Duration</th>
-                <th class="num">Energy (kWh)</th><th class="num" id="costHead">Cost</th><th>Stop reason</th>
-            </tr></thead>
-            <tbody id="sessions"></tbody>
-        </table></div>
-        <div class="empty" id="noSessions" hidden>No charging sessions yet. They appear here once a car starts charging.</div>
+        <div class="split">
+            <div class="panel">
+                <h2>Recent sessions</h2>
+                <div class="scroll" id="sessionsBox"><table class="res">
+                    <thead><tr>
+                        <th>ID</th><th>Connector</th><th>Card</th><th>Start</th><th>Stop</th><th class="num">Duration</th>
+                        <th class="num">Energy (kWh)</th><th class="num" id="costHead">Cost</th><th>Stop reason</th>
+                    </tr></thead>
+                    <tbody id="sessions"></tbody>
+                </table></div>
+                <div class="empty" id="noSessions" data-icon="bolt" hidden><strong>No charging sessions yet</strong>They appear here once a car starts charging.</div>
+            </div>
+            <div class="panel">
+                <h2>Live card log</h2>
+                <ol class="feed" id="cardLog" hidden></ol>
+                <div class="empty" id="noCards" data-icon="card"><strong>No cards yet</strong>A card appears here within a few seconds after the charger sends it to SteVe, for example when charging starts.</div>
+                <div class="soft" id="cardLogState" role="status"></div>
+            </div>
+        </div>
     </div>
 </div>
 </th:block>
