@@ -34,7 +34,7 @@ other devices in the same network. If this PC gets another IP address, the URL i
 ```bash
 export JAVA_HOME="$(cygpath -w "$HOME/.jdks/temurin-25/jdk-25.0.5.1+2")"
 ./mvnw -B -ntp package -Pprod,mysql
-./mvnw -B -ntp test -Pprod,mysql -DskipTests=false '-Dtest=WebSocketLoggerTest,CardLogServiceTest,DashboardServiceTest,TariffServiceTest,EvConfigServiceTest,SoapRequestValidationTest,ChargePointServiceConnectorStatusTest,ChargePointServiceClientTest'
+./mvnw -B -ntp test -Pprod,mysql -DskipTests=false '-Dtest=ChargePasswordServiceTest,WebSocketLoggerTest,CardLogServiceTest,DashboardServiceTest,TariffServiceTest,EvConfigServiceTest,SoapRequestValidationTest,ChargePointServiceConnectorStatusTest,ChargePointServiceClientTest'
 ```
 
 - Stop SteVe before `package`, because Windows locks the running war. `test` works while it runs.
@@ -50,8 +50,8 @@ export JAVA_HOME="$(cygpath -w "$HOME/.jdks/temurin-25/jdk-25.0.5.1+2")"
 - URL set in the charger: `ws://192.168.1.9:8080/steve/websocket/CentralSystemService`, **without** a `/` at the end. It
   adds `/Z1` itself. Its Charging Mode must be Network Mode.
 - It reports a rated current of 16 A, so the page allows limits of 6 to 16 A only.
-- Tested on it: changing the reading interval, sending the card list. **Not tested yet**:
-  a real charge (no car connected so far) and all commands in the next point. The user was told to have the installation
+- Tested on it: changing the reading interval, sending the card list, sessions started by card, one remote start (2026-12-31).
+  No session has recorded any energy so far (0 A). **Not tested yet**: the other commands in the next point. The user was told to have the installation
   and earthing confirmed by an electrician before the first charge.
 - Ask before sending restart, unlock, availability, QR code, current limit, reservation or start/stop commands to it.
 
@@ -77,7 +77,8 @@ Settings are in `application.yml` under `steve.dashboard` (time zone Asia/Dhaka,
 
 - **Dashboard** (`/manager/dashboard`): `DashboardController`, `DashboardService`, `DashboardRepository`,
   `dashboard.html`, `dashboard.js`, `dashboard.css`. Refreshes every 10 seconds.
-- **Live card log** on the Dashboard, every 2 seconds, last 20 entries, in memory only (empty after a restart):
+- **Live card log** on the Dashboard, every 2 seconds, last 20 entries, in memory only. After a restart it is
+  filled again from the sessions in the database (cards that were only checked are lost):
   - `CardLogService` collects the entries.
   - `CentralSystemService16_Service` publishes `OcppCardAccepted` for valid cards the charger sends over OCPP.
   - Cards that SteVe refuses do not appear. Showing them was offered, not built.
@@ -90,6 +91,17 @@ Settings are in `application.yml` under `steve.dashboard` (time zone Asia/Dhaka,
   `live.js` keeps both pages current without a reload: they ask `/manager/dashboard/live` every 2 to 3 seconds.
 - **EV Configuration** (`/manager/evConfig`): `EvConfigController`, `EvConfigService`, `evConfig.html`, `evConfig.js`.
   Only settings in the `EvSetting` whitelist can be changed. `AuthorizationKey` must never be shown or logged.
+- **Charging with a password** (`/steve/charge`): `ChargeController`, `ChargePasswordService`, `charge.html`, `charge.js`. For
+  phones in the same network, open **without a sign-in**; every start needs the password. The browser
+  that started a session gets a token and can stop it without the password. Others, or after a SteVe restart, need the password.
+  A stop is confirmed by holding the button for 2 seconds (`HOLD_MS`). It is turned on, changed and
+  turned off in EV Configuration → Password, and stored as a hash in `ev_charge_password`. No row means off.
+  - The sessions belong to the card `PASSWORD`, which allows several at once (`-1`). Blocking that card stops new sessions.
+  - The page must never show card IDs or sessions of other cards. The password can only stop sessions of `PASSWORD`.
+  - `Z1` rejects a stop while it is still starting (seen 11 s after a start, before its status was `Charging`).
+  - 5 wrong passwords lock an address for 5 minutes, 30 lock everyone. Only in memory, so a restart unlocks.
+  - `chargePageFilterChain` in `SecurityConfiguration` opens only `/charge` and `/static`.
+  - The charger's own Password Mode is something else: it replaces Network Mode, so it cannot be used together with SteVe.
 - **Prices**: `TariffService`, table `ev_tariff`. A session keeps the price that applied when it started, so a price that
   has started cannot be changed or deleted.
 - **Browser cache**: `BeanConfiguration` adds a content hash to the names of CSS and JS files. All files in the war have

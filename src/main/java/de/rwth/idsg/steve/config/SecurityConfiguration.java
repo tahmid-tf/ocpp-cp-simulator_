@@ -80,6 +80,21 @@ public class SecurityConfiguration {
             .build();
     }
 
+    /**
+     * The page "Charge" is open to everyone, its actions need the password for charging. It has no sign-in and no session,
+     * so there is nothing that CSRF could misuse. The static files belong to it, because a browser with an expired
+     * sign-in would otherwise get the sign-in page instead of them.
+     */
+    @Bean
+    @Order(2)
+    public SecurityFilterChain chargePageFilterChain(HttpSecurity http) throws Exception {
+        return http.securityMatcher("/charge", "/charge/**", "/static/**")
+            .csrf(k -> k.disable())
+            .sessionManagement(k -> k.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            .authorizeHttpRequests(k -> k.anyRequest().permitAll())
+            .build();
+    }
+
     @Bean
     @Order(1)
     public SecurityFilterChain apiKeyFilterChain(HttpSecurity http, ApiAuthenticationManager apiAuthenticationManager) throws Exception {

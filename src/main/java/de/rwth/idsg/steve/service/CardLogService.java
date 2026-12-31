@@ -19,11 +19,16 @@
 package de.rwth.idsg.steve.service;
 
 import de.rwth.idsg.steve.config.SteveProperties;
+import de.rwth.idsg.steve.repository.DashboardRepository;
+import de.rwth.idsg.steve.repository.dto.ChargingSession;
 import de.rwth.idsg.steve.repository.dto.OcppTag;
 import de.rwth.idsg.steve.service.notification.OcppCardAccepted;
 import de.rwth.idsg.steve.web.dto.CardLog;
 import de.rwth.idsg.steve.web.dto.CardLogEntry;
 import de.rwth.idsg.steve.web.dto.OcppTagQueryForm.OcppTagQueryFormForApi;
+import de.rwth.idsg.steve.service.notification.OcppCardAccepted.Action;
+import jakarta.annotation.PostConstruct;
+import lombok.extern.slf4j.Slf4j;
 import org.jetbrains.annotations.Nullable;
 import org.joda.time.DateTime;
 import org.joda.time.DateTimeZone;
@@ -33,6 +38,8 @@ import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.List;
@@ -40,22 +47,47 @@ import java.util.Map;
 
 /**
  * The last valid cards that stations have sent over OCPP, for the live log of the dashboard. Kept in memory only.
+ * After a restart, it is filled again from the charging sessions in the database. Cards that were only checked are lost.
  */
+@Slf4j
 @Service
 public class CardLogService {
 
     static final int MAX_ENTRIES = 20;
 
     private final OcppTagService ocppTagService;
+    private final DashboardRepository dashboardRepository;
     private final DateTimeFormatter format;
 
     private final Deque<Entry> entries = new ArrayDeque<>();
     private long lastId = 0;
 
-    public CardLogService(OcppTagService ocppTagService, SteveProperties steveProperties) {
+    public CardLogService(OcppTagService ocppTagService, DashboardRepository dashboardRepository, SteveProperties steveProperties) {
         this.ocppTagService = ocppTagService;
+        this.dashboardRepository = dashboardRepository;
         this.format = DateTimeFormat.forPattern("yyyy-MM-dd HH:mm:ss")
             .withZone(DateTimeZone.forID(steveProperties.getDashboard().getTimeZone()));
+    }
+
+    /** Before the first station can connect */
+    @PostConstruct
+    void restore() {
+        try {
+            List<OcppCardAccepted> events = new ArrayList<>();
+            for (ChargingSession s : dashboardRepository.getRecentSessions(MAX_ENTRIES)) {
+                if (DashboardService.isRefused(s)) {
+                    continue; // the card was not valid
+                }
+                events.add(new OcppCardAccepted(s.chargeBoxId(), s.connectorId(), s.idTag(), Action.ChargingStarted, s.startTimestamp()));
+                if (s.stopTimestamp() != null) {
+                    events.add(new OcppCardAccepted(s.chargeBoxId(), s.connectorId(), s.idTag(), Action.ChargingStopped, s.stopTimestamp()));
+                }
+            }
+            events.sort(Comparator.comparing(OcppCardAccepted::timestamp).thenComparing(OcppCardAccepted::action));
+            events.forEach(this::cardAccepted);
+        } catch (Exception e) {
+            log.warn("The live card log could not be filled from the database", e); // must not prevent the start of SteVe
+        }
     }
 
     @EventListener

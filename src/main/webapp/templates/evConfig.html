@@ -39,7 +39,7 @@
         <a class="linkButton" th:href="@{/manager/dashboard}">Dashboard</a>
     </div>
     <ul class="jump">
-        <li><a href="#cards">Cards</a></li><li><a href="#prices">Prices</a></li><li><a href="#charging">Charging</a></li>
+        <li><a href="#cards">Cards</a></li><li><a href="#password">Password</a></li><li><a href="#prices">Prices</a></li><li><a href="#charging">Charging</a></li>
         <li><a href="#reservations">Reservations</a></li><li><a href="#controls">Controls</a></li><li><a href="#network">Network</a></li>
         <li><a href="#onCharger">On the charger only</a></li>
     </ul>
@@ -106,6 +106,26 @@
         <input type="hidden" name="chargeBoxId" th:value="${cb}">
         <button type="submit" class="plain" th:disabled="${off}">Send cards to charger</button>
         <span class="soft">Lets the charger accept these cards while SteVe is unreachable. Send them again after every change.</span>
+    </form>
+    </div>
+
+    <div class="panel">
+    <h2 id="password">Charging with a password</h2>
+    <p><span class="chip" th:classappend="${passwordEnabled ? 'good' : ''}" th:text="${passwordEnabled ? '✓ On' : 'Off'}"></span>
+        <a th:if="${passwordEnabled}" th:href="@{/charge}" target="_blank">Open the page “Charge”</a></p>
+    <p class="soft">Starts and stops charging without a card and without signing in to SteVe. Everyone in this network can open the
+        page, so choose a password that is hard to guess. Its sessions have the card ID PASSWORD. Block this card to stop new sessions.</p>
+    <p th:if="${passwordEnabled and station?.network?.serverUrl != null}">Address for phones in this network:
+        <strong style="overflow-wrap:anywhere" th:text="${#strings.replace(#strings.replace(station.network.serverUrl, 'ws://', 'http://'), 'websocket/CentralSystemService', 'charge')}"></strong></p>
+    <form th:action="@{/manager/evConfig/password/set}" method="post" class="fields">
+        <input type="hidden" name="chargeBoxId" th:value="${cb}">
+        <label><span th:text="|New password (at least ${minPasswordLength} characters)|"></span>
+            <input type="password" name="password" th:minlength="${minPasswordLength}" maxlength="72" autocomplete="new-password" required></label>
+        <button type="submit" th:text="${passwordEnabled ? 'Change password' : 'Turn on'}"></button>
+    </form>
+    <form th:if="${passwordEnabled}" th:action="@{/manager/evConfig/password/off}" method="post" data-confirm="Turn off charging with a password? Running sessions continue.">
+        <input type="hidden" name="chargeBoxId" th:value="${cb}">
+        <button type="submit" class="plain">Turn off</button>
     </form>
     </div>
 

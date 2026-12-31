@@ -1,0 +1,53 @@
+<!--/*
+
+    SteVe - SteckdosenVerwaltung - https://github.com/steve-community/steve
+    Copyright (C) 2013-2026 SteVe Community Team
+    All Rights Reserved.
+
+    This program is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    This program is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+*/-->
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="icon" th:href="@{/static/images/favicon.ico}" type="image/x-icon" />
+    <link rel="stylesheet" type="text/css" th:href="@{/static/css/style.css}">
+    <link rel="stylesheet" type="text/css" th:href="@{/static/css/theme.css}">
+    <link rel="stylesheet" type="text/css" th:href="@{/static/css/dashboard.css}">
+    <script type="text/javascript" th:src="@{/static/js/live.js}" defer></script>
+    <script type="text/javascript" th:src="@{/static/js/charge.js}" defer></script>
+    <title>Charge</title>
+</head>
+<body>
+<div class="main">
+<header class="topbar"><div class="topbar-inner"><span class="brand"><span class="brand-mark"></span></span></div></header>
+<div class="main-wrapper"><div class="ev charge" id="charge" th:data-url="@{/charge/}">
+    <h1>Charge your car</h1>
+    <p class="soft">Plug in the cable, choose the connector and enter the password. To stop, hold the button until it is full. This device does not need the password again.</p>
+    <div class="note" id="message" role="status" hidden></div>
+    <div class="note warn" id="connection" role="status" hidden>No connection to SteVe. Trying again…</div>
+    <div class="note" id="turnedOff" hidden>Charging with a password is turned off.</div>
+    <form class="panel" id="form" hidden>
+        <fieldset>
+            <legend>Connector</legend>
+            <div id="connectors"></div>
+        </fieldset>
+        <label id="passwordRow">Password <input type="password" id="password" autocomplete="off" maxlength="72" required></label>
+        <button type="submit" id="submit" disabled>Start charging</button>
+    </form>
+</div></div>
+</div>
+</body>
+</html>

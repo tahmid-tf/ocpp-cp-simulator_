@@ -181,3 +181,22 @@
 	.ev .jump { position: static; }
 	.ev #commandResult { top: 8px; }
 }
+
+/*************** Page "Charge" ***************/
+.ev.charge { max-width: 460px; margin: 24px auto 0; }
+.charge h1 { margin-bottom: 4px; }
+.charge fieldset { margin: 0 0 18px; padding: 0; border: 0; min-width: 0; }
+.charge legend, .charge #form > label { padding: 0; font-weight: 600; }
+.charge legend { margin-bottom: 8px; }
+.charge .choice { display: flex; align-items: center; gap: 12px; margin: 0 0 10px; padding: 14px; border: 1px solid var(--line-strong); border-radius: var(--radius-small); cursor: pointer; }
+.charge .choice:has(input:checked) { border-color: var(--accent); background: var(--accent-bg); }
+.charge .choice:has(input:disabled) { cursor: default; background: var(--surface-2); }
+.charge .choice input { flex: none; width: 20px; height: 20px; margin: 0; }
+.charge .choice-text { display: flex; flex: 1; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.charge .choice .chip { padding: 2px 10px; white-space: normal; }
+.charge #password { display: block; box-sizing: border-box; width: 100%; min-height: 48px; margin: 6px 0 16px; font-size: 16px; }
+.charge #submit { width: 100%; min-height: 50px; margin: 0; font-size: 16px; }
+/* Fills up while it is held. --hold is the time in charge.js */
+.charge #submit.hold { position: relative; z-index: 0; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.charge #submit.hold::before { content: ""; position: absolute; inset: 0; z-index: -1; background: #7d1212; transform: scaleX(0); transform-origin: left; transition: transform .2s ease-out; }
+.charge #submit.holding::before { transform: scaleX(1); transition: transform var(--hold) linear; }

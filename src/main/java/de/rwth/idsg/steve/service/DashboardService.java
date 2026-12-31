@@ -137,6 +137,10 @@ public class DashboardService {
     // Connectors
     // -------------------------------------------------------------------------
 
+    public List<DashboardData.Connector> getConnectors() {
+        return getConnectors(dashboardRepository.getActiveSessions(), tariffService.getTariffs(), DateTime.now());
+    }
+
     private List<DashboardData.Connector> getConnectors(List<ChargingSession> active, List<Tariff> tariffs, DateTime now) {
         // A session, for which the station never sent a stop, stays active. Only the last one can be the current one.
         Map<String, ChargingSession> lastSession = active.stream().collect(Collectors.toMap(
@@ -269,7 +273,7 @@ public class DashboardService {
     /**
      * The card was not accepted, so nothing was charged. With energy, it was a real session that was ended for this reason.
      */
-    private static boolean isRefused(ChargingSession s) {
+    static boolean isRefused(ChargingSession s) {
         BigDecimal energy = energyOf(s);
         return Reason.DE_AUTHORIZED.value().equals(s.stopReason()) && energy != null && energy.signum() == 0;
     }

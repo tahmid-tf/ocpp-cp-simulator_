@@ -241,7 +241,8 @@ public class EvConfigService {
         form.setParentIdTag(details.getParentIdTag());
         form.setExpiryDate(details.getExpiryDate());
         form.setNote(details.getNote());
-        form.setMaxActiveTransactionCount(blocked ? 0 : 1);
+        int unblocked = ChargePasswordService.ID_TAG.equals(details.getIdTag()) ? ChargePasswordService.NO_SESSION_LIMIT : 1;
+        form.setMaxActiveTransactionCount(blocked ? 0 : unblocked);
         ocppTagService.updateOcppTag(form);
     }
 

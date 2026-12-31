@@ -19,6 +19,7 @@
 package de.rwth.idsg.steve.web.controller;
 
 import de.rwth.idsg.steve.SteveException;
+import de.rwth.idsg.steve.service.ChargePasswordService;
 import de.rwth.idsg.steve.service.ChargePointService;
 import de.rwth.idsg.steve.service.DashboardService;
 import de.rwth.idsg.steve.service.EvConfigService;
@@ -60,6 +61,7 @@ public class EvConfigController {
     private final TariffService tariffService;
     private final DashboardService dashboardService;
     private final OcppTagService ocppTagService;
+    private final ChargePasswordService chargePasswordService;
     private final ChargePointService chargePointService;
 
     @GetMapping
@@ -81,6 +83,9 @@ public class EvConfigController {
         model.addAttribute("tariffs", tariffs.reversed());
         model.addAttribute("currentTariff", TariffService.findAt(tariffs, now));
         model.addAttribute("currency", tariffService.getCurrency());
+
+        model.addAttribute("passwordEnabled", chargePasswordService.isEnabled());
+        model.addAttribute("minPasswordLength", ChargePasswordService.MIN_LENGTH);
 
         model.addAttribute("now", now);
         model.addAttribute("times", dashboardService);
@@ -113,6 +118,21 @@ public class EvConfigController {
     public String deleteCard(@RequestParam int ocppTagPk,
                              @RequestParam(required = false) String chargeBoxId, RedirectAttributes attributes) {
         return save("cards", "Card deleted", chargeBoxId, attributes, () -> evConfigService.deleteCard(ocppTagPk));
+    }
+
+    // -------------------------------------------------------------------------
+    // Charging with a password
+    // -------------------------------------------------------------------------
+
+    @PostMapping("/password/set")
+    public String setPassword(@RequestParam(required = false) String password,
+                              @RequestParam(required = false) String chargeBoxId, RedirectAttributes attributes) {
+        return save("password", "Password for charging saved", chargeBoxId, attributes, () -> chargePasswordService.setPassword(password));
+    }
+
+    @PostMapping("/password/off")
+    public String turnPasswordOff(@RequestParam(required = false) String chargeBoxId, RedirectAttributes attributes) {
+        return save("password", "Charging with a password is turned off", chargeBoxId, attributes, chargePasswordService::turnOff);
     }
 
     // -------------------------------------------------------------------------

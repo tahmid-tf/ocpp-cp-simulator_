@@ -18,6 +18,7 @@
  */
 package de.rwth.idsg.steve.service;
 
+import de.rwth.idsg.steve.repository.dto.ChargingSession;
 import de.rwth.idsg.steve.config.SteveProperties;
 import de.rwth.idsg.steve.repository.dto.OcppTag.OcppTagOverview;
 import de.rwth.idsg.steve.service.dto.AuthTagContext;
@@ -58,6 +59,7 @@ public class CardLogServiceTest {
     private static final DateTime TIME = DateTime.parse("2026-02-28T19:00:05Z");
 
     @Mock private OcppTagService ocppTagService;
+    @Mock private de.rwth.idsg.steve.repository.DashboardRepository dashboardRepository;
     @Mock private ApplicationEventPublisher publisher;
     @Mock private de.rwth.idsg.steve.repository.OcppServerRepository ocppServerRepository;
     @Mock private CentralSystemService16_ServiceValidator serviceValidator;
@@ -69,7 +71,7 @@ public class CardLogServiceTest {
     public void setup() {
         var properties = new SteveProperties();
         properties.getDashboard().setTimeZone("Asia/Dhaka");
-        log = new CardLogService(ocppTagService, properties);
+        log = new CardLogService(ocppTagService, dashboardRepository, properties);
         OcppTagOverview tag = mock(OcppTagOverview.class);
         when(tag.getIdTag()).thenReturn("A");
         when(tag.getNote()).thenReturn("Card 2");
@@ -88,6 +90,25 @@ public class CardLogServiceTest {
         assertNull(entries.getFirst().note());
         assertEquals("Active", entries.getLast().cardState());
         assertEquals("Unknown", entries.getFirst().cardState());
+    }
+
+    @Test
+    public void filledFromTheDatabaseAfterARestart() {
+        when(dashboardRepository.getRecentSessions(CardLogService.MAX_ENTRIES)).thenReturn(List.of(
+            new ChargingSession(3, "Z1", 2, "A", TIME.plusMinutes(3), "0", null, null, null),
+            new ChargingSession(2, "Z1", 1, "BLOCKED", TIME.plusMinutes(2), "0", TIME.plusMinutes(2), "0", "DeAuthorized"),
+            new ChargingSession(1, "Z1", 1, "PASSWORD", TIME, "0", TIME.plusMinutes(1), "0", "Remote")));
+        log.restore();
+
+        assertEquals(List.of("A ChargingStarted", "PASSWORD ChargingStopped", "PASSWORD ChargingStarted"),
+            log.getLog().entries().stream().map(e -> e.idTag() + " " + e.action()).toList());
+    }
+
+    @Test
+    public void databaseErrorDoesNotPreventTheStart() {
+        when(dashboardRepository.getRecentSessions(CardLogService.MAX_ENTRIES)).thenThrow(new IllegalStateException());
+        log.restore();
+        assertEquals(List.of(), log.getLog().entries());
     }
 
     @Test
