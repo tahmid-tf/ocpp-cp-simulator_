@@ -113,7 +113,8 @@ Settings are in `application.yml` under `steve.dashboard` (time zone Asia/Dhaka,
 - **Look of all pages**: `theme.css` is loaded after SteVe's own `style.css` and only overrides it, so later SteVe updates
   merge easily. `dashboard.css` adds the parts of our two pages. Class names like `info` and `warning` also exist in
   `style.css`. No fonts, icons or scripts from the internet, so that it works offline.
-- **Menu**: in `00-layout.html`, with `menu.js` for submenus, the current page and the menu button on narrow screens.
+- **Menu**: in `00-layout.html`, with `menu.js`. A sidebar on the left from 1101 px on, below that a bar with a menu button. On
+  EV Configuration the sidebar also shows the sections of the page (`navSections`): a new section needs a link there and in `.jump`.
 
 Things to keep: confirmations use a `<dialog>` in the page, because Claude's built-in browser suppresses
 `window.confirm()` and answers "Cancel". Text from the charger is inserted as text, never as HTML.

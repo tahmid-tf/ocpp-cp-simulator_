@@ -18,7 +18,7 @@
     along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */-->
 <!--/*
-    Common page layout: head (CSS/JS), top banner and navigation menu. Pages wrap their content like this:
+    Common page layout: head (CSS/JS), the menu on the left (on narrow screens a bar at the top). Pages wrap their content like this:
 
     <html th:replace="~{00-layout :: layout(~{::pageContent})}">
     <body>
@@ -49,16 +49,28 @@
     <title>SteVe - Steckdosenverwaltung</title>
 </head>
 <body>
-<div class="main">
-    <header class="topbar">
+<div class="main with-sidebar">
+    <header class="topbar sidebar">
         <div class="topbar-inner">
             <a class="brand" th:href="@{/manager/home}"><span class="brand-mark"></span>SteVe</a>
             <button type="button" class="menu-button" id="menuButton" aria-controls="nav" aria-expanded="false">Menu</button>
             <ul class="nav" id="nav">
-                <li><a th:href="@{/manager/home}">Home</a></li>
-                <li><a th:href="@{/manager/dashboard}">Dashboard</a></li>
-                <li><a th:href="@{/manager/evConfig}">EV Configuration</a></li>
-                <li><button type="button" aria-expanded="false">Data management</button>
+                <li><a th:href="@{/manager/home}"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Home</a></li>
+                <li><a th:href="@{/manager/dashboard}"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z"/></svg>Dashboard</a></li>
+                <li><a th:href="@{/manager/evConfig}"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V5a1 1 0 0 1 1-1h7a1 1 0 0 1 1 1v15M3 20h13M14 11h2a2 2 0 0 1 2 2v3a1.5 1.5 0 0 0 3 0V9l-3-3M10 7l-2 4h3l-2 4"/></svg>EV Configuration</a>
+                    <!--/* The sections of the page, shown only on it */-->
+                    <ul class="sections" id="navSections">
+                        <li><a th:href="@{/manager/evConfig#cards}">Cards</a></li>
+                        <li><a th:href="@{/manager/evConfig#password}">Password</a></li>
+                        <li><a th:href="@{/manager/evConfig#prices}">Prices</a></li>
+                        <li><a th:href="@{/manager/evConfig#charging}">Charging</a></li>
+                        <li><a th:href="@{/manager/evConfig#reservations}">Reservations</a></li>
+                        <li><a th:href="@{/manager/evConfig#controls}">Controls</a></li>
+                        <li><a th:href="@{/manager/evConfig#network}">Network</a></li>
+                        <li><a th:href="@{/manager/evConfig#onCharger}">On the charger only</a></li>
+                    </ul>
+                </li>
+                <li><button type="button" aria-expanded="false"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>Data management</button>
                     <ul>
                         <li><a th:href="@{/manager/chargepoints}">Charge points</a></li>
                         <li><a th:href="@{/manager/ocppTags}">OCPP tags</a></li>
@@ -68,7 +80,7 @@
                         <li><a th:href="@{/manager/transactions}">Transactions</a></li>
                     </ul>
                 </li>
-                <li><button type="button" aria-expanded="false">Events and certificates</button>
+                <li><button type="button" aria-expanded="false"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.3 7.7-8 9-4.7-1.3-8-4.5-8-9V6zM9 12l2 2 4-4"/></svg>Events and certificates</button>
                     <ul>
                         <li><a th:href="@{/manager/events/security}">Security events</a></li>
                         <li><a th:href="@{/manager/events/status}">Status events</a></li>
@@ -76,7 +88,7 @@
                         <li><a th:href="@{/manager/certificates/signed}">Signed certificates</a></li>
                     </ul>
                 </li>
-                <li><button type="button" aria-expanded="false">Operations</button>
+                <li><button type="button" aria-expanded="false"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l6 7-6 7M13 19h7"/></svg>Operations</button>
                     <ul>
                         <li th:if="${ocpp12Enabled}"><a th:href="@{/manager/operations/v1.2}">OCPP v1.2</a></li>
                         <li th:if="${ocpp15Enabled}"><a th:href="@{/manager/operations/v1.5}">OCPP v1.5</a></li>
@@ -84,12 +96,12 @@
                         <li><a th:href="@{/manager/operations/tasks}">Tasks</a></li>
                     </ul>
                 </li>
-                <li><a th:href="@{/manager/settings}">Settings</a></li>
-                <li><a th:href="@{/manager/log}">Log</a></li>
-                <li><a th:href="@{/manager/about}">About</a></li>
-                <li><a th:href="@{/manager/swagger-ui/index.html}">APIs</a></li>
-                <li><a th:href="@{/manager/signout}">Sign out</a></li>
-                </ul>
+                <li><a th:href="@{/manager/settings}"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>Settings</a></li>
+                <li><a th:href="@{/manager/log}"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM9 11h7M9 15h7"/></svg>Log</a></li>
+                <li><a th:href="@{/manager/about}"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.01"/></svg>About</a></li>
+                <li><a th:href="@{/manager/swagger-ui/index.html}"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg>APIs</a></li>
+                <li class="last"><a th:href="@{/manager/signout}"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4H5v16h9M10 12h11M17 8l4 4-4 4"/></svg>Sign out</a></li>
+            </ul>
         </div>
     </header>
     <div class="main-wrapper">
