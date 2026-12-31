@@ -169,7 +169,7 @@
 	.ev .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 	.ev .tile .name { min-height: 0; }
 }
-@media (max-width: 1320px) {
+@media (max-width: 1600px) {
 	.ev .split { grid-template-columns: minmax(0, 1fr); gap: 0; }
 }
 @media (min-width: 1101px) {

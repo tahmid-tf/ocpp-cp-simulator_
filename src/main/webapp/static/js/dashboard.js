@@ -95,6 +95,9 @@
         return minutes < 1 ? seconds + " s" : (minutes >= 60 ? Math.floor(minutes / 60) + " h " : "") + (minutes % 60) + " min";
     }
 
+    // Stations use 0 for the station as a whole. Z1 also sends it for sessions that it started while it was offline.
+    function connectorName(id) { return id > 0 ? "Connector " + id : "Connector unknown"; }
+
     function money(value) {
         return value === null || value === undefined ? NONE : data.currency + " " + number(value, 2);
     }
@@ -356,7 +359,10 @@
             var id = el("td");
             id.appendChild(link);
             tr.appendChild(id);
-            [s.chargeBoxId + " · " + s.connectorId, s.idTag, s.startedAt].forEach(function (v) { tr.appendChild(el("td", null, v)); });
+            var place = el("td", null, s.connectorId > 0 ? connectorName(s.connectorId) : "Unknown");
+            place.appendChild(el("div", "soft", s.chargeBoxId));
+            tr.appendChild(place);
+            [s.idTag, s.startedAt].forEach(function (v) { tr.appendChild(el("td", null, v)); });
             var stopped = el("td", null, s.stoppedAt);
             if (!s.stoppedAt) { stopped.appendChild(chip(["info", "bolt", "Active"])); }
             tr.appendChild(stopped);
@@ -400,7 +406,7 @@
             var text = el("div", "what");
             text.appendChild(el("strong", null, action[2]));
             text.appendChild(el("div", null, e.note ? e.note + " · " + e.idTag : e.idTag));
-            text.appendChild(el("div", "soft", e.time + " · " + e.chargeBoxId + (e.connectorId === null ? "" : ", connector " + e.connectorId)));
+            text.appendChild(el("div", "soft", e.time + " · " + e.chargeBoxId + (e.connectorId === null ? "" : " · " + connectorName(e.connectorId))));
             item.appendChild(text);
             item.appendChild(chip(CARD_STATES[e.cardState] || ["", "question", e.cardState]));
             return item;
