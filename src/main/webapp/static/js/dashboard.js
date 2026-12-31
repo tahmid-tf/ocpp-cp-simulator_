@@ -55,14 +55,17 @@
         clock: "M12 3.5a8.5 8.5 0 1 0 .01 0M12 7.5V12l3 2",
         cross: "M6 6l12 12M18 6 6 18",
         dots: "M6 12h.1M12 12h.1M18 12h.1",
+        link: "M10 14a4 4 0 0 0 5.700 0l3-3a4 4 0 0 0-5.700-5.700l-1 1M14 10a4 4 0 0 0-5.700 0l-3 3a4 4 0 0 0 5.700 5.700l1-1",
         list: "M9 6h11M9 12h11M9 18h11M4.5 6h.1M4.5 12h.1M4.5 18h.1",
         minus: "M6 12h12",
         money: "M3 6h18v12H3ZM12 9.5a2.5 2.5 0 1 0 .01 0M6.5 12h.1M17.5 12h.1",
         pause: "M9 6v12M15 6v12",
         plug: "M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0ZM12 17v4",
+        pulse: "M3 12h4l3-7 4 14 3-7h4",
         question: "M9 9a3 3 0 1 1 4.5 2.6c-1 .6-1.5 1.2-1.5 2.4M12 17.5v.2",
         station: "M5 21V4h9v17M3 21h13M7.5 8h4M14 12h2.5v5a1.5 1.5 0 0 0 3 0V9l-2.5-2.5",
-        stop: "M7 7h10v10H7Z"
+        stop: "M7 7h10v10H7Z",
+        user: "M12 4a4 4 0 1 0 .01 0M4.500 20a7.500 7.500 0 0 1 15 0"
     };
 
     function icon(name) {
@@ -137,6 +140,49 @@
             tile("calendar", "Energy this month", number(s.energyMonth, 2), "kWh"),
             tile("list", "Sessions this month", s.sessionsMonth),
             revenue
+        );
+    }
+
+    // ---------------------------------------------------------------------
+    // System overview: the figures of SteVe's former page "Home". Each one leads to its page.
+    // ---------------------------------------------------------------------
+
+    var lastOverview = null;
+
+    // "value" is a number, or a list of [name, number]
+    function linkTile(iconName, name, path, value) {
+        var node = el("a", "tile");
+        node.href = root.dataset.managerUrl + path;
+        var head = el("div", "name", name);
+        head.appendChild(badge(iconName, "info"));
+        node.appendChild(head);
+        if (!Array.isArray(value)) {
+            node.appendChild(el("div", "value", number(value, 0)));
+        } else if (value.length === 0) {
+            node.appendChild(el("div", "value", NONE));
+        } else {
+            var dl = el("dl");
+            value.forEach(function (v) { dl.append(el("dt", null, v[0]), el("dd", null, number(v[1], 0))); });
+            node.appendChild(dl);
+        }
+        return node;
+    }
+
+    function renderOverview(o) {
+        var current = JSON.stringify(o);
+        if (current === lastOverview) { return; } // keeps the keyboard focus on the links
+        lastOverview = current;
+        byId("system").replaceChildren(
+            linkTile("station", "Charge points", "chargepoints", o.numChargeBoxes),
+            linkTile("card", "OCPP tags", "ocppTags", o.numOcppTags),
+            linkTile("user", "Users", "users", o.numUsers),
+            linkTile("clock", "Active reservations", "reservations", o.numReservations),
+            linkTile("bolt", "Active transactions", "transactions", o.numTransactions),
+            linkTile("link", "Connected charge points (JSON)", "home/ocppJsonStatus",
+                [["OCPP 1.2", o.numOcpp12JChargeBoxes], ["OCPP 1.5", o.numOcpp15JChargeBoxes], ["OCPP 1.6", o.numOcpp16JChargeBoxes]]),
+            linkTile("pulse", "Received heartbeats", "chargepoints",
+                [["Today", o.heartbeatToday], ["Yesterday", o.heartbeatYesterday], ["Earlier", o.heartbeatEarlier]]),
+            linkTile("plug", "Connector status", "home/connectorStatus", Object.entries(o.statusCountMap))
         );
     }
 
@@ -353,24 +399,7 @@
     function renderSessions() {
         byId("costHead").textContent = "Cost (" + data.currency + ")";
         byId("sessions").replaceChildren.apply(byId("sessions"), data.recentSessions.map(function (s) {
-            var tr = el("tr");
-            var link = el("a", null, s.transactionId);
-            link.href = root.dataset.transactionUrl + s.transactionId;
-            var id = el("td");
-            id.appendChild(link);
-            tr.appendChild(id);
-            var place = el("td", null, s.connectorId > 0 ? connectorName(s.connectorId) : "Unknown");
-            place.appendChild(el("div", "soft", s.chargeBoxId));
-            tr.appendChild(place);
-            [s.idTag, s.startedAt].forEach(function (v) { tr.appendChild(el("td", null, v)); });
-            var stopped = el("td", null, s.stoppedAt);
-            if (!s.stoppedAt) { stopped.appendChild(chip(["info", "bolt", "Active"])); }
-            tr.appendChild(stopped);
-            [duration(s.durationSeconds), number(s.energy, 2), number(s.cost, 2)].forEach(function (v) { tr.appendChild(el("td", "num", v)); });
-            var reason = el("td", null, s.stopReason || NONE);
-            if (s.stopReason === "DeAuthorized" && Number(s.energy) === 0) { reason.replaceChildren(chip(["bad", "cross", "Card refused"])); }
-            tr.appendChild(reason);
-            return tr;
+            return window.evSessionRow(s, root.dataset.transactionUrl);
         }));
         byId("sessionsBox").hidden = data.recentSessions.length === 0;
         byId("noSessions").hidden = data.recentSessions.length > 0;
@@ -448,10 +477,11 @@
     }
 
     function refresh() {
-        return evLive.json(root.dataset.url)
+        return Promise.all([evLive.json(root.dataset.url), evLive.json(root.dataset.overviewUrl)])
             .then(function (json) {
-                data = json;
+                data = json[0];
                 lost = false;
+                renderOverview(json[1]);
                 render();
                 byId("loaded").classList.remove("outdated");
                 byId("connectionLost").hidden = true;

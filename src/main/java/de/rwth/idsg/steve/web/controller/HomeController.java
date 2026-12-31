@@ -60,9 +60,8 @@ public class HomeController {
     // -------------------------------------------------------------------------
 
     @GetMapping(value = {"", HOME_PREFIX})
-    public String getHome(Model model) {
-        model.addAttribute("stats", chargePointService.getStats());
-        return "home";
+    public String getHome() {
+        return "redirect:/manager/dashboard"; // which shows everything that was on this page
     }
 
     @GetMapping(value = CONNECTOR_STATUS_PATH)

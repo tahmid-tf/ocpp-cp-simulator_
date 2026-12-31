@@ -22,6 +22,9 @@ import de.rwth.idsg.steve.config.SteveProperties;
 import de.rwth.idsg.steve.repository.DashboardRepository;
 import de.rwth.idsg.steve.repository.dto.ChargingSession;
 import de.rwth.idsg.steve.repository.dto.ConnectorStatus;
+import de.rwth.idsg.steve.repository.dto.SessionQuery;
+import de.rwth.idsg.steve.repository.dto.SessionQuery.Sort;
+import de.rwth.idsg.steve.repository.dto.SessionQuery.State;
 import de.rwth.idsg.steve.repository.dto.Tariff;
 import de.rwth.idsg.steve.repository.dto.TransactionMeterValue;
 import de.rwth.idsg.steve.web.dto.DashboardData;
@@ -29,6 +32,7 @@ import org.joda.time.DateTime;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
@@ -44,6 +48,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -106,6 +111,37 @@ public class DashboardServiceTest {
         // first day of the oldest month, at local midnight
         verify(dashboardRepository).getSessionsStoppedSince(DateTime.parse("2025-04-01T00:00:00+06:00")
             .withZone(service.getTimeZone()));
+    }
+
+    @Test
+    public void sessionsComePageByPage() {
+        when(dashboardRepository.countSessions(any())).thenReturn(51);
+        when(dashboardRepository.getSessions(any(), anyInt(), anyInt())).thenReturn(List.of(finished(1, "2026-02-28T18:00:00Z", "0", "1000")));
+        var day = java.time.LocalDate.of(2026, 3, 1);
+
+        var page = service.getSessions(" CARD ", "", null, null, State.Finished, day, day, Sort.Energy, true, 99, 25);
+
+        assertEquals(3, page.pageCount());
+        assertEquals(3, page.page()); // the last one, because there is no page 99
+        assertNumber("1", page.sessions().getFirst().energy());
+
+        var query = ArgumentCaptor.forClass(SessionQuery.class);
+        verify(dashboardRepository).getSessions(query.capture(), eq(50), eq(25));
+        assertEquals("CARD", query.getValue().search());
+        assertNull(query.getValue().chargeBoxId());
+        // the whole day in Dhaka
+        assertTrue(query.getValue().from().isEqual(DateTime.parse("2026-02-28T18:00:00Z")));
+        assertTrue(query.getValue().to().isEqual(DateTime.parse("2026-03-01T18:00:00Z")));
+    }
+
+    @Test
+    public void sessionsWithoutResultsOrWithStrangeInput() {
+        var page = service.getSessions(null, null, null, null, State.All, java.time.LocalDate.of(2, 2, 28),
+            java.time.LocalDate.of(9999, 12, 31), Sort.Id, true, -5, 100000);
+        assertEquals(1, page.page());
+        assertEquals(1, page.pageCount());
+        assertEquals(100, page.pageSize());
+        assertTrue(page.sessions().isEmpty());
     }
 
     @Test

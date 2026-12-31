@@ -33,7 +33,9 @@ document.addEventListener("DOMContentLoaded", function () {
     var best = null;
     nav.querySelectorAll("a[href]").forEach(function (a) {
         var path = a.pathname;
-        var matches = location.pathname === path || location.pathname.indexOf(path + "/") === 0;
+        var matches = [path, a.dataset.also].some(function (p) { // "also": where the pages behind it are
+            return p && (location.pathname === p || location.pathname.indexOf(p + "/") === 0);
+        });
         if (matches && (!best || path.length > best.pathname.length)) { best = a; }
     });
     if (best) {

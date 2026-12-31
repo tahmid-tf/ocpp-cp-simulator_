@@ -66,6 +66,12 @@
 .ev .tile .value { margin-top: 6px; font-size: 28px; font-weight: 600; line-height: 1.25; letter-spacing: -.01em; overflow-wrap: anywhere; }
 .ev .unit { font-size: 14px; font-weight: 400; letter-spacing: 0; color: var(--ink-soft); }
 .ev .tile .extra { margin-top: 2px; font-size: 13px; color: var(--ink-soft); }
+.ev .tiles.system { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.ev a.tile:link, .ev a.tile:visited { color: var(--ink); text-decoration: none; }
+.ev a.tile:hover { border-color: var(--accent); }
+.ev .tile dl { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; margin: 8px 0 0; }
+.ev .tile dt { color: var(--ink-soft); overflow-wrap: anywhere; }
+.ev .tile dd { margin: 0; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
 
 /* Connectors */
 .ev .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; }
@@ -164,6 +170,26 @@
 .ev dialog p { margin-bottom: 20px; font-size: 16px; }
 .ev dialog .actions { justify-content: flex-end; }
 
+/* Page "Sessions" */
+.ev .fields .grow { flex: 1 1 240px; }
+.ev .fields .grow input { width: 100%; box-sizing: border-box; }
+.ev button.sort { height: auto; padding: 0; border: 0; background: none; color: inherit; font: inherit; }
+.ev button.sort:hover { background: none; color: var(--accent-dark); }
+.ev button.sort::after { content: "↕"; display: inline-block; width: 1em; margin-left: 3px; text-align: center; opacity: .4; }
+.ev [aria-sort] button.sort { color: var(--accent-dark); }
+.ev [aria-sort] button.sort::after { content: "↑"; opacity: 1; }
+.ev [aria-sort=descending] button.sort::after { content: "↓"; }
+.ev .pager { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; margin-top: 16px; }
+.ev .pager select { width: auto; margin-left: 6px; }
+.ev .pager .pages { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto; }
+
+/* Page "Account" */
+.account .panel { max-width: 460px; }
+.account form label { display: block; margin: 0 0 16px; font-weight: 600; }
+.account form label .soft { font-weight: 400; }
+.account form input:not([type=hidden]) { display: block; box-sizing: border-box; width: 100%; min-height: 42px; margin-top: 6px; }
+.account form p { margin: 14px 0 0; }
+
 /* The width includes the sidebar of 252 px, which is there from 1101 px on */
 @media (max-width: 1540px) {
 	.ev .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -178,7 +204,7 @@
 	.ev #commandResult { top: 8px; }
 }
 @media (max-width: 700px) {
-	.ev .tiles { grid-template-columns: 1fr 1fr; gap: 10px; }
+	.ev .tiles, .ev .tiles.system { grid-template-columns: 1fr 1fr; gap: 10px; }
 	.ev .tile { padding: 13px 14px; }
 	.ev .tile .badge { width: 28px; height: 28px; }
 	.ev .tile .badge .icon { width: 17px; height: 17px; }

@@ -1,0 +1,95 @@
+<!--/*
+
+    SteVe - SteckdosenVerwaltung - https://github.com/steve-community/steve
+    Copyright (C) 2013-2026 SteVe Community Team
+    All Rights Reserved.
+
+    This program is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    This program is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+*/-->
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{00-layout :: layout(~{::pageContent})}">
+<body>
+<th:block th:fragment="pageContent">
+<link rel="stylesheet" type="text/css" th:href="@{/static/css/dashboard.css}">
+<script type="text/javascript" th:src="@{/static/js/live.js}" defer></script>
+<script type="text/javascript" th:src="@{/static/js/session-row.js}" defer></script>
+<script type="text/javascript" th:src="@{/static/js/sessions.js}" defer></script>
+<div class="content ev" id="sessionsPage" th:data-url="@{/manager/sessions/data}" th:data-transaction-url="@{/manager/transactions/details/}">
+    <h1>Sessions</h1>
+    <div class="note bad" id="connectionLost" role="alert" hidden>The sessions could not be loaded. Trying again…</div>
+    <div class="panel">
+        <form id="filters" class="fields" role="search">
+            <label class="grow">Search <input type="search" name="search" maxlength="100" autocomplete="off" placeholder="ID, card, charger or stop reason"></label>
+            <label>Status
+                <select name="state">
+                    <option value="">All</option>
+                    <option value="Active">Active</option>
+                    <option value="Finished">Finished</option>
+                    <option value="Refused">Card refused</option>
+                </select>
+            </label>
+            <label>Card
+                <select name="idTag">
+                    <option value="">All</option>
+                    <option th:each="c : ${cards}" th:value="${c.idTag}" th:text="${#strings.isEmpty(c.note)} ? ${c.idTag} : |${c.idTag} · ${c.note}|"></option>
+                </select>
+            </label>
+            <label th:if="${#lists.size(stations) > 1}">Charger
+                <select name="chargeBoxId">
+                    <option value="">All</option>
+                    <option th:each="s : ${stations}" th:value="${s}" th:text="${s}"></option>
+                </select>
+            </label>
+            <label>Connector
+                <select name="connectorId">
+                    <option value="">All</option>
+                    <option th:each="i : ${connectorIds}" th:value="${i}" th:text="|Connector ${i}|"></option>
+                    <option value="0">Unknown</option>
+                </select>
+            </label>
+            <label>Started from <input type="date" name="from"></label>
+            <label>Started until <input type="date" name="to"></label>
+            <button type="button" class="plain" id="reset" hidden>Clear filters</button>
+        </form>
+        <div class="scroll" id="tableBox" hidden><table class="res">
+            <thead><tr>
+                <th><button type="button" class="sort" data-sort="Id">ID</button></th>
+                <th><button type="button" class="sort" data-sort="Connector">Connector</button></th>
+                <th><button type="button" class="sort" data-sort="Card">Card</button></th>
+                <th><button type="button" class="sort" data-sort="Started">Start</button></th>
+                <th><button type="button" class="sort" data-sort="Stopped">Stop</button></th>
+                <th class="num"><button type="button" class="sort" data-sort="Duration">Duration</button></th>
+                <th class="num"><button type="button" class="sort" data-sort="Energy">Energy (kWh)</button></th>
+                <th class="num" id="costHead">Cost</th>
+                <th><button type="button" class="sort" data-sort="StopReason">Stop reason</button></th>
+            </tr></thead>
+            <tbody id="rows"></tbody>
+        </table></div>
+        <div class="empty" id="empty" hidden><strong id="emptyText"></strong></div>
+        <div class="pager" id="pager" hidden>
+            <span class="soft" id="range" role="status"></span>
+            <label class="soft">Rows <select id="pageSize"><option>25</option><option>50</option><option>100</option></select></label>
+            <div class="pages" role="group" aria-label="Pages">
+                <button type="button" class="plain" id="first" aria-label="First page">«</button>
+                <button type="button" class="plain" id="previous">Previous</button>
+                <span id="pageInfo"></span>
+                <button type="button" class="plain" id="next">Next</button>
+                <button type="button" class="plain" id="last" aria-label="Last page">»</button>
+            </div>
+        </div>
+    </div>
+</div>
+</th:block>
+</body>
+</html>

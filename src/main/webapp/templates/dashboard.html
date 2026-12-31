@@ -23,8 +23,9 @@
 <th:block th:fragment="pageContent">
 <link rel="stylesheet" type="text/css" th:href="@{/static/css/dashboard.css}">
 <script type="text/javascript" th:src="@{/static/js/live.js}" defer></script>
+<script type="text/javascript" th:src="@{/static/js/session-row.js}" defer></script>
 <script type="text/javascript" th:src="@{/static/js/dashboard.js}" defer></script>
-<div class="content ev" id="dashboard" th:data-url="@{/manager/dashboard/data}" th:data-live-url="@{/manager/dashboard/live}" th:data-transaction-url="@{/manager/transactions/details/}">
+<div class="content ev" id="dashboard" th:data-url="@{/manager/dashboard/data}" th:data-live-url="@{/manager/dashboard/live}" th:data-overview-url="@{/manager/dashboard/overview}" th:data-manager-url="@{/manager/}" th:data-transaction-url="@{/manager/transactions/details/}">
     <div class="bar title">
         <h1>Charging overview</h1>
         <div class="bar">
@@ -40,6 +41,9 @@
         <h2>Connectors</h2>
         <div class="cards" id="connectors"></div>
         <div class="empty" id="noConnectors" data-icon="plug" hidden>No charger has reported its connectors yet.</div>
+
+        <h2>System overview</h2>
+        <div class="tiles system" id="system"></div>
 
         <div class="panel">
             <div class="bar">
@@ -57,7 +61,7 @@
 
         <div class="split">
             <div class="panel">
-                <h2>Recent sessions</h2>
+                <div class="bar"><h2>Recent sessions</h2><a th:href="@{/manager/sessions}">All sessions</a></div>
                 <div class="scroll" id="sessionsBox"><table class="res">
                     <thead><tr>
                         <th>ID</th><th>Connector</th><th>Card</th><th>Start</th><th>Stop</th><th class="num">Duration</th>

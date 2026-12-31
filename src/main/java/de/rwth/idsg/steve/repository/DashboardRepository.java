@@ -19,6 +19,7 @@
 package de.rwth.idsg.steve.repository;
 
 import de.rwth.idsg.steve.repository.dto.ChargingSession;
+import de.rwth.idsg.steve.repository.dto.SessionQuery;
 import de.rwth.idsg.steve.repository.dto.TransactionMeterValue;
 import org.joda.time.DateTime;
 
@@ -37,6 +38,10 @@ public interface DashboardRepository {
      * Active and stopped sessions, the most recent first
      */
     List<ChargingSession> getRecentSessions(int limit);
+
+    int countSessions(SessionQuery query);
+
+    List<ChargingSession> getSessions(SessionQuery query, int offset, int limit);
 
     /**
      * The last meter values of a transaction, the most recent first

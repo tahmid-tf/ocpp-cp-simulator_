@@ -23,6 +23,7 @@ import de.rwth.idsg.steve.service.ChargePointService;
 import de.rwth.idsg.steve.service.DashboardService;
 import de.rwth.idsg.steve.web.dto.DashboardData;
 import de.rwth.idsg.steve.web.dto.DashboardLive;
+import de.rwth.idsg.steve.web.dto.Statistics;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Controller;
@@ -48,6 +49,13 @@ public class DashboardController {
     @GetMapping(value = "/data", produces = MediaType.APPLICATION_JSON_VALUE)
     public DashboardData getData() {
         return dashboardService.getData();
+    }
+
+    /** The figures of SteVe's former page "Home" */
+    @ResponseBody
+    @GetMapping(value = "/overview", produces = MediaType.APPLICATION_JSON_VALUE)
+    public Statistics getOverview() {
+        return chargePointService.getStats();
     }
 
     @ResponseBody

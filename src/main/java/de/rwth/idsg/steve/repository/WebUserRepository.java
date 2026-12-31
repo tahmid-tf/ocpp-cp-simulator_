@@ -36,6 +36,8 @@ public interface WebUserRepository  {
 
     void changePassword(String username, String newPassword);
 
+    void changeSignIn(int webUserPk, String username, String encodedPassword);
+
     boolean userExists(String username);
 
     WebUserRecord loadUserByUsername(String username);

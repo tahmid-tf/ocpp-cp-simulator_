@@ -77,6 +77,11 @@ Settings are in `application.yml` under `steve.dashboard` (time zone Asia/Dhaka,
 
 - **Dashboard** (`/manager/dashboard`): `DashboardController`, `DashboardService`, `DashboardRepository`,
   `dashboard.html`, `dashboard.js`, `dashboard.css`. Refreshes every 10 seconds.
+  - It also shows everything of SteVe's former page Home ("System overview"), as the user asked. `/manager` and `/manager/home`
+    forward to it. The pages below `/manager/home/` (connector status, JSON connections) still exist.
+- **Sessions** (`/manager/sessions`): `SessionsController`, `DashboardService.getSessions`, `sessions.html`, `sessions.js`. Search,
+  filters, sorting and pages are done by the database (`SessionQuery`), the browser gets at most 100 rows. The cost cannot be
+  sorted, because it is calculated from `ev_tariff` in Java. `session-row.js` makes the rows here and on the Dashboard.
 - **Live card log** on the Dashboard, every 2 seconds, last 20 entries, in memory only. After a restart it is
   filled again from the sessions in the database (cards that were only checked are lost):
   - `CardLogService` collects the entries.
@@ -109,11 +114,15 @@ Settings are in `application.yml` under `steve.dashboard` (time zone Asia/Dhaka,
   the same date, so browsers would otherwise keep old versions.
 - **Sign-in**: lasts 12 hours without activity and survives restarts (`server.servlet.session` in `application.yml`). The
   sign-ins are stored in `~/.steve/sessions`. Deleting those files while SteVe is stopped signs everyone out.
+- **Account** (`/manager/account`): `AccountController`, `WebUserService.changeSignIn`. Changes the name and password of the
+  sign-in (table `web_user`). `SignInStampFilter` then ends all other sign-ins. `auth.user` and `auth.password` only apply
+  when there is no admin in the table.
 - **Log**: `WebSocketLogger` hides the `data` of `DataTransfer` messages, because it can contain the WiFi password. The debug
   cable and Docklight still show it.
 - **Look of all pages**: `theme.css` is loaded after SteVe's own `style.css` and only overrides it, so later SteVe updates
   merge easily. `dashboard.css` adds the parts of our two pages. Class names like `info` and `warning` also exist in
   `style.css`. No fonts, icons or scripts from the internet, so that it works offline.
+- **Bare address**: `RootRedirectConfiguration` forwards `http://host:8080/` to the dashboard. Everything else stays below `/steve`.
 - **Name**: the pages show "EV OCPP" with `static/images/ev-ocpp.svg`, as the user asked. SteVe's license notices and About page stay.
 - **Menu**: in `00-layout.html`, with `menu.js`. A sidebar on the left from 1101 px on, below that a bar with a menu button. On
   EV Configuration the sidebar also shows the sections of the page (`navSections`): a new section needs a link there and in `.jump`.

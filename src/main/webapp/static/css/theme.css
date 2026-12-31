@@ -132,7 +132,7 @@ table.res.deviceModel tr.evseConnectorsRow { background: var(--surface-2); }
 /*************** Forms ***************/
 table.userInput td:first-child, table.userInputFullPage td:first-child { width: 32%; padding: 6px 14px 6px 0; color: var(--ink-soft); }
 table.userInput td, table.userInputFullPage td { padding: 6px 0; }
-input[type="text"], input[type="number"], input[type="password"], input[type="date"], input[type="datetime-local"], input[type="text"].dateTimePicker, select, textarea {
+input[type="text"], input[type="search"], input[type="number"], input[type="password"], input[type="date"], input[type="datetime-local"], input[type="text"].dateTimePicker, select, textarea {
 	width: 100%;
 	max-width: 460px;
 	min-height: 36px;

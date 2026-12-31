@@ -18,6 +18,7 @@
  */
 package de.rwth.idsg.steve.config;
 
+import de.rwth.idsg.steve.service.WebUserService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Bean;
@@ -31,6 +32,7 @@ import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.DelegatingPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.web.authentication.www.BasicAuthenticationFilter;
 
 /**
@@ -56,7 +58,7 @@ public class SecurityConfiguration {
     }
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, WebUserService webUserService) throws Exception {
         final String prefix = SteveProperties.SPRING_MANAGER_MAPPING;
 
         return http
@@ -75,7 +77,9 @@ public class SecurityConfiguration {
             // we need to disable CSRF for SOAP paths explicitly.
             .csrf(c -> c.ignoringRequestMatchers(SteveProperties.CXF_MAPPING + "/**"))
             .sessionManagement(req -> req.invalidSessionUrl(prefix + "/signin"))
-            .formLogin(req -> req.loginPage(prefix + "/signin").permitAll())
+            .formLogin(req -> req.loginPage(prefix + "/signin").permitAll()
+                .successHandler(new SignInStampFilter.SuccessHandler(webUserService)))
+            .addFilterBefore(new SignInStampFilter(webUserService), AuthorizationFilter.class)
             .logout(req -> req.logoutUrl(prefix + "/signout"))
             .build();
     }

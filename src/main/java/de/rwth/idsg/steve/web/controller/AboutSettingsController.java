@@ -143,6 +143,6 @@ public class AboutSettingsController {
     @PostMapping(value = ABOUT_PATH + "/import")
     public String importZip(@RequestParam("file") MultipartFile file, Model model) throws IOException {
         dataImportExportService.importZip(file);
-        return "redirect:/manager/home";
+        return "redirect:/manager/dashboard";
     }
 }

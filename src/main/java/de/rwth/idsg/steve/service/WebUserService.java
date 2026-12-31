@@ -20,11 +20,14 @@ package de.rwth.idsg.steve.service;
 
 import com.google.common.cache.Cache;
 import com.google.common.cache.CacheBuilder;
+import com.google.common.hash.Hashing;
+import de.rwth.idsg.steve.SteveException;
 import de.rwth.idsg.steve.config.SteveProperties;
 import de.rwth.idsg.steve.repository.WebUserRepository;
 import jooq.steve.db.tables.records.WebUserRecord;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
+import org.jetbrains.annotations.Nullable;
 import org.jooq.JSON;
 import org.springframework.context.event.ContextRefreshedEvent;
 import org.springframework.context.event.EventListener;
@@ -44,6 +47,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.Assert;
 import tools.jackson.databind.ObjectMapper;
 
+import java.nio.charset.StandardCharsets;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashSet;
@@ -63,6 +67,10 @@ import static org.springframework.security.core.context.SecurityContextHolder.ge
 @Service
 @RequiredArgsConstructor
 public class WebUserService implements UserDetailsManager {
+
+    public static final int MIN_PASSWORD_LENGTH = 8;
+    private static final int MAX_PASSWORD_BYTES = 72; // of BCrypt
+    private static final int MAX_USERNAME_LENGTH = 100;
 
     // Because Guava's cache does not accept a null value
     private static final UserDetails DUMMY_USER = new User("#", "#", Collections.emptyList());
@@ -140,6 +148,76 @@ public class WebUserService implements UserDetailsManager {
         SecurityContext context = this.securityContextHolderStrategy.createEmptyContext();
         context.setAuthentication(authentication);
         this.securityContextHolderStrategy.setContext(context);
+    }
+
+    /**
+     * Changes the name, the password or both.
+     *
+     * @param newPassword empty to keep the current one
+     * @return the name from now on
+     */
+    public String changeSignIn(String username, @Nullable String currentPassword, @Nullable String newUsername,
+                               @Nullable String newPassword, @Nullable String repeatedPassword) {
+        WebUserRecord user = webUserRepository.loadUserByUsername(username);
+        if (user == null || currentPassword == null || !passwordEncoder.matches(currentPassword, user.getPassword())) {
+            throw new SteveException.BadRequest("The current password is wrong. Nothing was changed.");
+        }
+
+        String name = StringUtils.trimToEmpty(newUsername); // the sign-in removes these spaces too
+        if (name.isEmpty() || name.length() > MAX_USERNAME_LENGTH || name.chars().anyMatch(Character::isISOControl)) {
+            throw new SteveException.BadRequest("Enter a username with at most " + MAX_USERNAME_LENGTH + " characters");
+        }
+        WebUserRecord sameName = webUserRepository.loadUserByUsername(name);
+        if (sameName != null && !sameName.getWebUserPk().equals(user.getWebUserPk())) {
+            throw new SteveException.BadRequest("This username is already used");
+        }
+
+        String encodedPassword = user.getPassword();
+        if (!StringUtils.isEmpty(newPassword) || !StringUtils.isEmpty(repeatedPassword)) {
+            checkNewPassword(newPassword, repeatedPassword, currentPassword);
+            encodedPassword = passwordEncoder.encode(newPassword);
+        } else if (name.equals(user.getUsername())) {
+            throw new SteveException.BadRequest("Enter a new username or a new password");
+        }
+
+        webUserRepository.changeSignIn(user.getWebUserPk(), name, encodedPassword);
+        userCache.invalidateAll();
+        return name;
+    }
+
+    private static void checkNewPassword(@Nullable String password, @Nullable String repeated, String current) {
+        if (password == null || !password.equals(repeated)) {
+            throw new SteveException.BadRequest("The two new passwords are not the same");
+        }
+        if (password.length() < MIN_PASSWORD_LENGTH) {
+            throw new SteveException.BadRequest("The new password must have at least " + MIN_PASSWORD_LENGTH + " characters");
+        }
+        if (password.getBytes(StandardCharsets.UTF_8).length > MAX_PASSWORD_BYTES) {
+            throw new SteveException.BadRequest("The new password is too long");
+        }
+        if (password.equals(current)) {
+            throw new SteveException.BadRequest("The new password is the same as the current one");
+        }
+    }
+
+    public boolean hasDefaultPassword(String username) {
+        WebUserRecord user = webUserRepository.loadUserByUsername(username);
+        return user != null && passwordEncoder.matches(steveProperties.getAuth().getPassword(), user.getPassword());
+    }
+
+    /**
+     * Changes together with the name and the password.
+     *
+     * @return null if this user cannot sign in
+     */
+    @Nullable
+    public String getSignInStamp(String username) {
+        WebUserRecord user = webUserRepository.loadUserByUsername(username);
+        if (user == null || !user.getEnabled()) {
+            return null;
+        }
+        String value = user.getWebUserPk() + "\n" + user.getUsername() + "\n" + user.getPassword();
+        return Hashing.sha256().hashString(value, StandardCharsets.UTF_8).toString();
     }
 
     @Override

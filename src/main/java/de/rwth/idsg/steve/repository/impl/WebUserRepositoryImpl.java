@@ -103,6 +103,15 @@ public class WebUserRepositoryImpl implements WebUserRepository {
     }
 
     @Override
+    public void changeSignIn(int webUserPk, String username, String encodedPassword) {
+        ctx.update(WEB_USER)
+            .set(WEB_USER.USERNAME, username)
+            .set(WEB_USER.PASSWORD, encodedPassword)
+            .where(WEB_USER.WEB_USER_PK.eq(webUserPk))
+            .execute();
+    }
+
+    @Override
     public boolean userExists(String username) {
         return ctx.selectOne()
             .from(WEB_USER)

@@ -22,6 +22,7 @@ import de.rwth.idsg.steve.config.SteveProperties;
 import de.rwth.idsg.steve.repository.DashboardRepository;
 import de.rwth.idsg.steve.repository.dto.ChargingSession;
 import de.rwth.idsg.steve.repository.dto.ConnectorStatus;
+import de.rwth.idsg.steve.repository.dto.SessionQuery;
 import de.rwth.idsg.steve.repository.dto.Tariff;
 import de.rwth.idsg.steve.repository.dto.TransactionMeterValue;
 import de.rwth.idsg.steve.utils.ConnectorStatusFilter;
@@ -29,6 +30,7 @@ import de.rwth.idsg.steve.web.dto.ConnectorStatusForm;
 import de.rwth.idsg.steve.web.dto.DashboardData;
 import de.rwth.idsg.steve.web.dto.DashboardData.EnergyBucket;
 import de.rwth.idsg.steve.web.dto.DashboardData.PhaseValue;
+import de.rwth.idsg.steve.web.dto.SessionPage;
 import ocpp.cs._2015._10.Reason;
 import org.jetbrains.annotations.Nullable;
 import org.joda.time.DateTime;
@@ -56,6 +58,7 @@ public class DashboardService {
     private static final int DAYS = 30;
     private static final int MONTHS = 12;
     private static final int RECENT_SESSIONS = 10;
+    private static final int MAX_PAGE_SIZE = 100;
     private static final int STALE_AFTER_SECONDS = 90;
 
     private static final BigDecimal THOUSAND = BigDecimal.valueOf(1000);
@@ -236,6 +239,43 @@ public class DashboardService {
     // -------------------------------------------------------------------------
     // Sessions
     // -------------------------------------------------------------------------
+
+    /**
+     * @param from first day of the start, in the time zone of the dashboard
+     * @param to   last day of the start
+     * @param page starts at 1
+     */
+    public SessionPage getSessions(@Nullable String search, @Nullable String chargeBoxId, @Nullable Integer connectorId,
+                                   @Nullable String idTag, SessionQuery.State state,
+                                   java.time.@Nullable LocalDate from, java.time.@Nullable LocalDate to,
+                                   SessionQuery.Sort sort, boolean descending, int page, int pageSize) {
+        var query = new SessionQuery(trimToNull(search), trimToNull(chargeBoxId), connectorId, trimToNull(idTag), state,
+            from == null ? null : startOf(from), to == null ? null : startOf(to.plusDays(1)), sort, descending);
+
+        int size = Math.clamp(pageSize, 1, MAX_PAGE_SIZE);
+        int total = dashboardRepository.countSessions(query);
+        int pageCount = Math.max(1, Math.ceilDiv(total, size));
+        int actualPage = Math.clamp(page, 1, pageCount);
+
+        List<Tariff> tariffs = tariffService.getTariffs();
+        List<DashboardData.Session> sessions = total == 0
+            ? List.of()
+            : dashboardRepository.getSessions(query, (actualPage - 1) * size, size).stream().map(s -> toSession(s, tariffs)).toList();
+        return new SessionPage(tariffService.getCurrency(), actualPage, pageCount, size, total, sessions);
+    }
+
+    /**
+     * Browsers send years like 0002 while someone is typing, which the database might not accept.
+     */
+    private DateTime startOf(java.time.LocalDate date) {
+        int year = Math.clamp(date.getYear(), 2000, 2100);
+        return new LocalDate(year, date.getMonthValue(), 1).plusDays(date.getDayOfMonth() - 1).toDateTimeAtStartOfDay(timeZone);
+    }
+
+    @Nullable
+    private static String trimToNull(@Nullable String s) {
+        return s == null || s.isBlank() ? null : s.trim();
+    }
 
     private DashboardData.Session toSession(ChargingSession s, List<Tariff> tariffs) {
         BigDecimal energy = energyOf(s);

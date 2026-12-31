@@ -51,11 +51,11 @@
 <div class="main with-sidebar">
     <header class="topbar sidebar">
         <div class="topbar-inner">
-            <a class="brand" th:href="@{/manager/home}"><span class="brand-mark"></span>EV OCPP</a>
+            <a class="brand" th:href="@{/manager/dashboard}"><span class="brand-mark"></span>EV OCPP</a>
             <button type="button" class="menu-button" id="menuButton" aria-controls="nav" aria-expanded="false">Menu</button>
             <ul class="nav" id="nav">
-                <li><a th:href="@{/manager/home}"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Home</a></li>
-                <li><a th:href="@{/manager/dashboard}"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z"/></svg>Dashboard</a></li>
+                <li><a th:href="@{/manager/dashboard}" th:data-also="@{/manager/home}"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z"/></svg>Dashboard</a></li>
+                <li><a th:href="@{/manager/sessions}"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.500 6h.1M4.500 12h.1M4.500 18h.1"/></svg>Sessions</a></li>
                 <li><a th:href="@{/manager/evConfig}"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V5a1 1 0 0 1 1-1h7a1 1 0 0 1 1 1v15M3 20h13M14 11h2a2 2 0 0 1 2 2v3a1.5 1.5 0 0 0 3 0V9l-3-3M10 7l-2 4h3l-2 4"/></svg>EV Configuration</a>
                     <!--/* The sections of the page, shown only on it */-->
                     <ul class="sections" id="navSections">
@@ -99,6 +99,7 @@
                 <li><a th:href="@{/manager/log}"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM9 11h7M9 15h7"/></svg>Log</a></li>
                 <li><a th:href="@{/manager/about}"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.01"/></svg>About</a></li>
                 <li><a th:href="@{/manager/swagger-ui/index.html}"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg>APIs</a></li>
+                <li><a th:href="@{/manager/account}"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a4 4 0 1 0 .01 0M4.500 20a7.500 7.500 0 0 1 15 0"/></svg>Account</a></li>
                 <li class="last"><a th:href="@{/manager/signout}"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4H5v16h9M10 12h11M17 8l4 4-4 4"/></svg>Sign out</a></li>
             </ul>
         </div>

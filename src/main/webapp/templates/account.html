@@ -1,0 +1,47 @@
+<!--/*
+
+    SteVe - SteckdosenVerwaltung - https://github.com/steve-community/steve
+    Copyright (C) 2013-2026 SteVe Community Team
+    All Rights Reserved.
+
+    This program is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    This program is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+*/-->
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{00-layout :: layout(~{::pageContent})}">
+<body>
+<th:block th:fragment="pageContent">
+<link rel="stylesheet" type="text/css" th:href="@{/static/css/dashboard.css}">
+<script type="text/javascript" th:src="@{/static/js/account.js}" defer></script>
+<div class="content ev account">
+    <h1>Account</h1>
+    <p class="soft">The name and password for signing in to these pages. The password for charging is in
+        <a th:href="@{/manager/evConfig#password}">EV Configuration</a>.</p>
+    <div class="note good" role="status" th:if="${saved}" th:text="${saved}"></div>
+    <div class="note bad" role="alert" th:if="${notSaved}" th:text="${notSaved}"></div>
+    <div class="note warn" th:if="${defaultPassword}">You still use the default password. Everyone who knows it can control the
+        charger from this network, so choose a new one.</div>
+    <form class="panel" id="accountForm" th:action="@{/manager/account}" method="post">
+        <label>Username <input type="text" name="username" th:value="${username}" maxlength="100" autocomplete="username" required></label>
+        <label>New password <span class="soft" th:text="|at least ${minPasswordLength} characters. Leave it empty to keep the current one.|"></span>
+            <input type="password" name="newPassword" th:minlength="${minPasswordLength}" maxlength="72" autocomplete="new-password"></label>
+        <label>Repeat the new password <input type="password" name="repeatedPassword" maxlength="72" autocomplete="new-password"></label>
+        <label>Current password <span class="soft">to confirm the change</span>
+            <input type="password" name="currentPassword" autocomplete="current-password" required></label>
+        <button type="submit">Save</button>
+        <p class="soft">All other devices are signed out after a change.</p>
+    </form>
+</div>
+</th:block>
+</body>
+</html>
