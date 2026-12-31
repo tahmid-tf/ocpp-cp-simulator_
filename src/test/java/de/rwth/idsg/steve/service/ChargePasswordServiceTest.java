@@ -185,7 +185,11 @@ public class ChargePasswordServiceTest {
         assertFalse(data.toString().contains("CARD"));
 
         connectors(connector(2, true, "Charging", "PASSWORD"));
-        assertEquals(new BigDecimal("1.5"), service.getData().connectors().getFirst().session().energy());
+        var session = service.getData().connectors().getFirst().session();
+        assertEquals(new BigDecimal("1.5"), session.energy());
+        assertEquals("Charging", session.status());
+        assertEquals(60, session.durationSeconds());
+        assertNull(session.powerKw()); // unknown, not 0
     }
 
     @Test

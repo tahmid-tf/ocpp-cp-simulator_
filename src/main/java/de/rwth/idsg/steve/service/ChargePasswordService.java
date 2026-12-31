@@ -137,10 +137,14 @@ public class ChargePasswordService {
 
     private static ChargePageData.Connector toConnector(DashboardData.Connector c) {
         State state = stateOf(c);
-        var session = state == State.Charging
-            ? new ChargePageData.Session(c.live().durationSeconds(), c.live().energy(), c.live().powerKw(), c.live().cost())
-            : null;
+        var session = state == State.Charging ? toSession(c.status(), c.live()) : null;
         return new ChargePageData.Connector(c.chargeBoxId(), c.connectorId(), state, session);
+    }
+
+    private static ChargePageData.Session toSession(String status, DashboardData.Live live) {
+        return new ChargePageData.Session(status, live.startedAt(), live.durationSeconds(),
+            live.energy(), live.powerKw(), live.cost(), live.voltage(), live.current(), live.stateOfCharge(),
+            live.readingAgeSeconds(), live.stale());
     }
 
     private static State stateOf(DashboardData.Connector c) {

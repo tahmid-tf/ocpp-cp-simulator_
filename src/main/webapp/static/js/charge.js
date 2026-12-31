@@ -32,6 +32,16 @@
         Offline: {kind: "bad", text: "Offline"}
     };
 
+    // Of a session, as the charger reports it
+    var STATUS = {
+        Preparing: {kind: "info", text: "Starting"},
+        Charging: {kind: "info", text: "Charging"},
+        SuspendedEV: {kind: "warn", text: "Paused by the car"},
+        SuspendedEVSE: {kind: "warn", text: "Paused by the charger"},
+        Finishing: {kind: "info", text: "Finishing"},
+        Faulted: {kind: "bad", text: "Fault on the charger"}
+    };
+
     function byId(id) { return document.getElementById(id); }
 
     var root = byId("charge"), password = byId("password"), submit = byId("submit");
@@ -64,14 +74,45 @@
         byId("message").hidden = !text;
     }
 
-    function details(s) {
-        var minutes = Math.floor(s.durationSeconds / 60);
-        var parts = [minutes >= 60 ? Math.floor(minutes / 60) + " h " + (minutes % 60) + " min" : minutes + " min"];
-        if (s.energy !== null) { parts.push(Number(s.energy).toFixed(2) + " kWh"); }
-        if (s.powerKw !== null) { parts.push(Number(s.powerKw).toFixed(1) + " kW"); }
-        if (s.cost !== null) { parts.push(currency + " " + Number(s.cost).toFixed(2)); }
-        return parts.join(" · ");
+    function duration(seconds) {
+        var minutes = Math.floor(seconds / 60);
+        return minutes < 1 ? seconds + " s" : (minutes >= 60 ? Math.floor(minutes / 60) + " h " : "") + (minutes % 60) + " min";
     }
+
+    // Unknown values are shown as a dash, never as 0
+    function value(v, digits, unit) { return v === null ? "—" : Number(v).toFixed(digits) + " " + unit; }
+
+    function phases(list, digits, unit) {
+        if (list.length === 0) { return "—"; }
+        return list.map(function (p) { return (p.phase ? p.phase + " " : "") + Number(p.value).toFixed(digits); }).join(" · ") + " " + unit;
+    }
+
+    function sessionCard(c, showCharger) {
+        var s = c.session, status = STATUS[s.status] || {kind: "info", text: "Session active"};
+        var card = el("div", "card " + status.kind);
+        var head = el("div", "head");
+        head.appendChild(el("strong", null, status.text));
+        head.appendChild(el("span", "soft", nameOf(c, showCharger)));
+        card.appendChild(head);
+
+        var dl = el("dl");
+        function line(name, text) { dl.append(el("dt", null, name), el("dd", null, text)); }
+        line("Power", value(s.powerKw, 2, "kW"));
+        line("Energy", value(s.energy, 2, "kWh"));
+        line("Cost so far", s.cost === null ? "—" : currency + " " + Number(s.cost).toFixed(2));
+        line("Duration", duration(s.durationSeconds));
+        if (s.stateOfCharge !== null) { line("Battery", value(s.stateOfCharge, 0, "%")); }
+        line("Voltage", phases(s.voltage, 0, "V"));
+        line("Current", phases(s.current, 1, "A"));
+        line("Started", s.startedAt);
+        card.appendChild(dl);
+
+        var text = s.readingAgeSeconds === null ? "No readings for this session yet" : "Last reading " + duration(s.readingAgeSeconds) + " ago";
+        card.appendChild(el("div", s.stale ? "note warn" : "soft reading", s.stale ? text + ". The values may be out of date." : text));
+        return card;
+    }
+
+    function nameOf(c, showCharger) { return (showCharger ? c.chargeBoxId + " · " : "") + "Connector " + c.connectorId; }
 
     function row(c, showCharger) {
         var label = el("label", "choice");
@@ -84,8 +125,7 @@
         radio.addEventListener("change", function () { selected = key(c); show("", ""); renderButton(); });
 
         var text = el("span", "choice-text");
-        text.appendChild(el("strong", null, (showCharger ? c.chargeBoxId + " · " : "") + "Connector " + c.connectorId));
-        if (c.session) { text.appendChild(el("span", "soft", details(c.session))); }
+        text.appendChild(el("strong", null, nameOf(c, showCharger)));
         label.append(radio, text, el("span", "chip " + STATES[c.state].kind, STATES[c.state].text));
         return label;
     }
@@ -164,6 +204,9 @@
         var showCharger = connectors.some(function (x) { return x.chargeBoxId !== connectors[0].chargeBoxId; });
         var focused = document.activeElement && document.activeElement.dataset.key;
         byId("connectors").replaceChildren.apply(byId("connectors"), connectors.map(function (x) { return row(x, showCharger); }));
+        // below the form, so that the button does not move when a session starts
+        byId("sessions").replaceChildren.apply(byId("sessions"), connectors.filter(function (x) { return x.session; })
+            .map(function (x) { return sessionCard(x, showCharger); }));
         if (focused) {
             byId("connectors").querySelectorAll("input").forEach(function (i) { if (i.dataset.key === focused) { i.focus(); } });
         }
@@ -234,7 +277,7 @@
                         : "The charger cannot stop yet, because it is still starting. Try again in half a minute.");
                 }
             })
-            .catch(function () { show("bad", "No answer from SteVe. Check the charger's screen before you try again."); })
+            .catch(function () { show("bad", "No answer from the server. Check the charger's screen before you try again."); })
             .finally(function () { busy = false; render(); refresh(); });
     }
 })();

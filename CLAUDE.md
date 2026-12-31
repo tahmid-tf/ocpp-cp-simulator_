@@ -97,6 +97,7 @@ Settings are in `application.yml` under `steve.dashboard` (time zone Asia/Dhaka,
   A stop is confirmed by holding the button for 2 seconds (`HOLD_MS`). It is turned on, changed and
   turned off in EV Configuration → Password, and stored as a hash in `ev_charge_password`. No row means off.
   - The sessions belong to the card `PASSWORD`, which allows several at once (`-1`). Blocking that card stops new sessions.
+  - While charging, it shows a card with the readings (`ChargePageData.Session`), only for sessions of `PASSWORD`.
   - The page must never show card IDs or sessions of other cards. The password can only stop sessions of `PASSWORD`.
   - `Z1` rejects a stop while it is still starting (seen 11 s after a start, before its status was `Charging`).
   - 5 wrong passwords lock an address for 5 minutes, 30 lock everyone. Only in memory, so a restart unlocks.
@@ -113,6 +114,7 @@ Settings are in `application.yml` under `steve.dashboard` (time zone Asia/Dhaka,
 - **Look of all pages**: `theme.css` is loaded after SteVe's own `style.css` and only overrides it, so later SteVe updates
   merge easily. `dashboard.css` adds the parts of our two pages. Class names like `info` and `warning` also exist in
   `style.css`. No fonts, icons or scripts from the internet, so that it works offline.
+- **Name**: the pages show "EV OCPP" with `static/images/ev-ocpp.svg`, as the user asked. SteVe's license notices and About page stay.
 - **Menu**: in `00-layout.html`, with `menu.js`. A sidebar on the left from 1101 px on, below that a bar with a menu button. On
   EV Configuration the sidebar also shows the sections of the page (`navSections`): a new section needs a link there and in `.jump`.
 

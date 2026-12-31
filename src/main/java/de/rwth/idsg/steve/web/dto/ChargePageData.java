@@ -18,6 +18,8 @@
  */
 package de.rwth.idsg.steve.web.dto;
 
+import de.rwth.idsg.steve.web.dto.DashboardData.PhaseValue;
+
 import java.math.BigDecimal;
 import java.util.List;
 
@@ -35,6 +37,15 @@ public record ChargePageData(boolean enabled, String currency, List<Connector> c
 
     public enum State { Ready, PlugIn, Charging, Busy, Offline }
 
-    public record Session(long durationSeconds, BigDecimal energy, BigDecimal powerKw, BigDecimal cost) {
+    /**
+     * A null means that the value is not known. It must not be shown as 0.
+     *
+     * @param status            of the connector, as the station reports it
+     * @param readingAgeSeconds null when the station did not send any reading for this session yet
+     */
+    public record Session(String status, String startedAt, long durationSeconds,
+                          BigDecimal energy, BigDecimal powerKw, BigDecimal cost,
+                          List<PhaseValue> voltage, List<PhaseValue> current, BigDecimal stateOfCharge,
+                          Long readingAgeSeconds, boolean stale) {
     }
 }
